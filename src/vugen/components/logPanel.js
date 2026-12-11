@@ -79,6 +79,9 @@ function render() {
   // Incremental: hanya append baris baru
   if (logs.length <= renderedCount) return;
 
+  // Baris pertama dari run yang tadinya kosong: buang pesan "No log entries yet"
+  if (renderedCount === 0) contentEl.innerHTML = "";
+
   // Batasi MAX_DISPLAY total: buang baris awal bila perlu
   const newEntries = logs.slice(renderedCount);
   const totalAfter = renderedCount + newEntries.length;
@@ -105,8 +108,15 @@ function applyFilter() {
   });
 }
 
-function makeFilterBtn(level, label, color) {
-  return `<button data-filter="${level}" class="log-filter h-5 rounded border px-1.5 text-[10px] font-medium border-[${color}]/40 text-[${color}]" title="Toggle ${label}">${label}</button>`;
+// Class ditulis utuh (bukan disusun dari variabel) supaya Tailwind bisa menemukannya saat build.
+const FILTER_CLASS = {
+  info: "border-info/40 text-info",
+  warn: "border-warn/40 text-warn",
+  error: "border-danger/40 text-danger",
+};
+
+function makeFilterBtn(level, label) {
+  return `<button data-filter="${level}" class="log-filter h-5 rounded border px-1.5 text-[10px] font-medium ${FILTER_CLASS[level]}" title="Toggle ${label}">${label}</button>`;
 }
 
 export function createLogPanel(container) {
@@ -117,9 +127,9 @@ export function createLogPanel(container) {
         <span class="text-[12px] font-medium text-fg">Log</span>
         <span id="logCount" class="ui-count">0</span>
         <div class="flex items-center gap-1">
-          ${makeFilterBtn("info", "Info", "var(--color-info)")}
-          ${makeFilterBtn("warn", "Warn", "var(--color-warn)")}
-          ${makeFilterBtn("error", "Error", "var(--color-danger)")}
+          ${makeFilterBtn("info", "Info")}
+          ${makeFilterBtn("warn", "Warn")}
+          ${makeFilterBtn("error", "Error")}
         </div>
         <button id="logClear" class="h-5 rounded border border-line-strong px-1.5 text-[10px] text-muted hover:border-line-hover hover:text-fg-soft" title="Clear log">Clear</button>
         <label class="ml-auto flex cursor-pointer items-center gap-2 text-[11px] text-muted">
