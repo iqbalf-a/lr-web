@@ -14,6 +14,7 @@
 
 import "./server/load-env.js";
 import { createServer } from "node:http";
+import { networkInterfaces } from "node:os";
 import { readFile, stat } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { join, extname, resolve, sep } from "node:path";
@@ -25,7 +26,9 @@ import { allowedScriptRoots } from "./server/project/paths.js";
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const DIST = join(__dirname, "dist");
 const PORT = Number(process.env.PORT) || 8787;
-const HOST = process.env.HOST || "127.0.0.1";
+// Default 0.0.0.0: bisa dibuka dari komputer lain lewat IP server (http://<ip-server>:8787).
+// Isi HOST=127.0.0.1 di .env bila hanya boleh diakses dari mesin server sendiri.
+const HOST = process.env.HOST || "0.0.0.0";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -115,7 +118,13 @@ const server = createServer(async (req, res) => {
 // SSE run VuGen dan ingest DuckDB bisa berjalan lama.
 server.requestTimeout = 0;
 server.listen(PORT, HOST, () => {
-  console.log(`LR Web berjalan di http://${HOST}:${PORT}`);
+  // Tampilkan alamat yang bisa dibuka user: localhost + IP tiap kartu jaringan (IPv4).
+  const all = HOST === "0.0.0.0" || HOST === "::";
+  const ips = all
+    ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === "IPv4" && !n.internal).map((n) => n.address)
+    : [];
+  const urls = all ? ["localhost", ...ips] : [HOST];
+  console.log(`LR Web berjalan di:\n${urls.map((h) => `  http://${h}:${PORT}`).join("\n")}`);
   if (!allowedScriptRoots().length) {
     console.warn("WARNING: LR_WEB_SCRIPT_ROOTS / VUGEN_PROJECTS is not set in .env, so VuGen can open and edit any folder on this server.");
   }

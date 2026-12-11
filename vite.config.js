@@ -12,8 +12,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [tailwindcss(), lrWebPlugin()],
     server: {
-      // Default hanya localhost. Isi HOST=0.0.0.0 di .env bila dev server perlu diakses dari jaringan.
-      host: process.env.HOST || "127.0.0.1",
+      // Default 0.0.0.0: bisa dibuka lewat IP mesin. Isi HOST=127.0.0.1 di .env untuk localhost saja.
+      host: process.env.HOST || "0.0.0.0",
       port: 8787,
       // Hasil run, Save, dan cache DuckDB tidak boleh memicu reload. File .wal yang dikunci
       // DuckDB juga bikin watcher crash EBUSY di Windows.

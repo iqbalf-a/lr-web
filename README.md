@@ -31,7 +31,7 @@ npm run build
 npm start
 ```
 
-Keduanya di `http://127.0.0.1:8787`. `server.js` mengirim file statis ter-gzip dan dengan header
+Keduanya di port `8787` dan bisa dibuka lewat IP mesin, mis. `http://10.1.2.3:8787` (alamatnya dicetak saat start). `server.js` mengirim file statis ter-gzip dan dengan header
 cache: aset ber-hash di `dist/assets/` di-cache browser permanen, `index.html` selalu dicek ulang
 (ETag), jadi versi baru langsung terpakai setelah deploy. Mode dipilih lewat tab di top bar:
 `#/vugen` dan `#/analysis/<halaman>` (bookmark lama lra-web seperti `#/tps` diarahkan otomatis).
@@ -43,7 +43,7 @@ sama-sama membacanya; env yang diset di shell / service menimpa nilai di `.env`.
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `HOST` | `127.0.0.1` | Alamat listen `server.js` dan dev server. Isi `0.0.0.0` agar bisa diakses dari komputer lain. |
+| `HOST` | `0.0.0.0` | Alamat listen `server.js` dan dev server. Default bisa diakses lewat IP dari komputer lain; isi `127.0.0.1` untuk localhost saja. |
 | `PORT` | `8787` | Port `server.js`. |
 | `LR_WEB_SCRIPT_ROOTS` | — (semua folder) | Folder skrip yang boleh dibuka/diedit VuGen, dipisah `;`, mis. `D:\Scripts;E:\Shared\VuGen`. **Isi di server.** |
 | `VUGEN_PROJECTS` | — | Project VuGen: `nama=folder root`, dipisah `;`, mis. `kopra=C:/document/script`. Muncul di tombol **Browse**; root-nya otomatis diizinkan. |
@@ -97,8 +97,14 @@ DuckDB adalah native addon: `node_modules` harus untuk **Windows x64**.
    node server.js
    ```
    Tanpa `LR_WEB_SCRIPT_ROOTS` / `VUGEN_PROJECTS`, server menampilkan peringatan saat start.
-5. Buka port 8787 di Windows Firewall. Agar hidup otomatis setelah restart, daftarkan lewat
-   Task Scheduler (trigger *At startup*, *Start in* = folder aplikasi) atau NSSM.
+5. Buka port 8787 di Windows Firewall supaya bisa diakses lewat IP (PowerShell sebagai Administrator):
+   ```powershell
+   New-NetFirewallRule -DisplayName "LR Web 8787" -Direction Inbound -Protocol TCP -LocalPort 8787 -Action Allow -Profile Domain,Private
+   ```
+   Tambahkan `-RemoteAddress 10.0.0.0/8` (sesuaikan subnet kantor) untuk membatasi asal akses. User lalu
+   membuka `http://<ip-server>:8787`; cek IP server dengan `ipconfig` atau lihat log saat `node server.js` start.
+   Agar hidup otomatis setelah restart, daftarkan lewat Task Scheduler (trigger *At startup*,
+   *Start in* = folder aplikasi) atau NSSM.
 
 Catatan Windows:
 
@@ -118,7 +124,8 @@ sebelum dibuka ke jaringan yang lebih luas.
   ditolak, kecuali `samples/`, supaya Save tidak bisa menimpa kode server.
 - `web_js_run` menjalankan JavaScript dari skrip di `node:vm`, yang **bukan** sandbox keamanan.
   Jalankan hanya skrip dari orang yang dipercaya.
-- `npm run dev` hanya listen di `127.0.0.1` kecuali `HOST` diisi.
+- Server listen di semua alamat (`0.0.0.0`) supaya bisa dibuka lewat IP. Batasi lewat firewall Windows
+  (hanya subnet kantor) atau isi `HOST=127.0.0.1` bila hanya untuk mesin itu sendiri.
 
 ## Struktur
 
