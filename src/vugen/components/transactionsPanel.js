@@ -1,12 +1,17 @@
 /**
  * src/components/transactionsPanel.js — Panel Transaksi: ringkasan per nama transaksi.
  *
- * Menampilkan tabel: Nama · Iterasi · Status · Durasi (ms).
- * Baris dikelompokkan per nama; warna status Pass=hijau Fail=merah.
+ * Menampilkan tabel: Nama · Hasil (mis. "1 failed · 2 passed") · Avg, plus Min/Max bila panel cukup
+ * lebar (container query). Nama tidak dipenggal di tengah kata: dipotong dengan elipsis + tooltip.
+ * Klik baris → tampilkan step transaksi itu (yang gagal lebih dulu) di daftar step & Snapshot.
  */
 
 import { getState, subscribe } from "../store.js";
 import { escapeHtml } from "../../shared/html.js";
+import { passFailLabel } from "../utils/steps.js";
+
+/** @type {((name: string) => void) | null} */
+let onSelectTx = null;
 
 /** @type {HTMLElement|null} */
 let root = null;
@@ -71,29 +76,27 @@ function render() {
   const rows = summary.map(s => {
     const avgMs = s.count > 0 ? s.totalMs / s.count : 0;
     const statusClass = s.fail > 0 ? "text-danger" : "text-ok";
-    const statusLabel = s.fail > 0 ? `${s.pass}P ${s.fail}F` : `${s.pass}P`;
+    const title = `${s.name} · ${passFailLabel(s.pass, s.count)} · min ${fmtMs(s.minMs)} / avg ${fmtMs(avgMs)} / max ${fmtMs(s.maxMs)} ms`;
     return `
-      <tr class="border-t border-line align-top hover:bg-surface">
-        <td class="px-3 py-1 font-mono text-fg-subtle [overflow-wrap:anywhere]">${escapeHtml(s.name)}</td>
-        <td class="px-3 py-1 text-right text-muted">${s.count}</td>
-        <td class="px-3 py-1 text-center font-semibold ${statusClass}">${statusLabel}</td>
-        <td class="px-3 py-1 text-right text-fg-subtle">${fmtMs(s.minMs)}</td>
-        <td class="px-3 py-1 text-right text-fg-subtle">${fmtMs(avgMs)}</td>
-        <td class="px-3 py-1 text-right text-fg-subtle">${fmtMs(s.maxMs)}</td>
+      <tr class="cursor-pointer border-t border-line hover:bg-raised" data-tx="${escapeHtml(s.name)}" title="${escapeHtml(title)}">
+        <td class="truncate px-3 py-1 font-mono ${s.fail > 0 ? "text-danger" : "text-fg-subtle"}">${escapeHtml(s.name)}</td>
+        <td class="truncate px-2 py-1 ${statusClass}">${passFailLabel(s.pass, s.count)}</td>
+        <td class="hidden px-2 py-1 text-right tabular-nums text-fg-subtle @[26rem]:table-cell">${fmtMs(s.minMs)}</td>
+        <td class="px-3 py-1 text-right tabular-nums text-fg-subtle">${fmtMs(avgMs)}</td>
+        <td class="hidden px-3 py-1 text-right tabular-nums text-fg-subtle @[26rem]:table-cell">${fmtMs(s.maxMs)}</td>
       </tr>`;
   }).join("");
 
   contentEl.innerHTML = `
-    <div class="flex-1 overflow-auto">
+    <div class="@container flex-1 overflow-auto">
       <table class="w-full table-fixed border-collapse text-[11px]">
         <thead class="sticky top-0 bg-raised text-left text-muted">
           <tr>
             <th class="px-3 py-1.5 font-semibold">Name</th>
-            <th class="px-3 py-1.5 text-right font-semibold">N</th>
-            <th class="px-3 py-1.5 text-center font-semibold">Status</th>
-            <th class="px-3 py-1.5 text-right font-semibold">Min (ms)</th>
-            <th class="px-3 py-1.5 text-right font-semibold">Avg (ms)</th>
-            <th class="px-3 py-1.5 text-right font-semibold">Max (ms)</th>
+            <th class="w-[7.5rem] px-2 py-1.5 font-semibold">Result</th>
+            <th class="hidden w-16 px-2 py-1.5 text-right font-semibold @[26rem]:table-cell">Min ms</th>
+            <th class="w-16 px-3 py-1.5 text-right font-semibold">Avg ms</th>
+            <th class="hidden w-16 px-3 py-1.5 text-right font-semibold @[26rem]:table-cell">Max ms</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -102,8 +105,13 @@ function render() {
   `;
 }
 
-export function createTransactionsPanel(container) {
+/**
+ * @param {HTMLElement} container
+ * @param {{ onSelect?: (name: string) => void }} [options] klik baris transaksi
+ */
+export function createTransactionsPanel(container, { onSelect } = {}) {
   root = container;
+  onSelectTx = onSelect ?? null;
   lastRenderKey = "";
   root.innerHTML = `<div class="flex h-full flex-col bg-surface">
     <div class="panel-toolbar">
@@ -114,6 +122,10 @@ export function createTransactionsPanel(container) {
   </div>`;
   contentEl = root.querySelector("#txn-content");
   txnCountEl = root.querySelector("#txnCount");
+  contentEl?.addEventListener("click", (event) => {
+    const row = /** @type {HTMLElement} */ (event.target).closest("tr[data-tx]");
+    if (row instanceof HTMLElement && row.dataset.tx) onSelectTx?.(row.dataset.tx);
+  });
 
   unsubscribe = subscribe(render);
 
@@ -123,6 +135,7 @@ export function createTransactionsPanel(container) {
       unsubscribe = null;
       root = null;
       contentEl = null;
+      onSelectTx = null;
     },
   };
 }

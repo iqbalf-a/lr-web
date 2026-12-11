@@ -134,3 +134,57 @@ export function statusLabel(status, statusText) {
   const code = status || "-";
   return statusText ? `${code} ${statusText}` : String(code);
 }
+
+/**
+ * Penyebab utama run gagal, untuk ringkasan di status dan banner hasil run, dan step yang
+ * dipilih otomatis setelah run selesai. Urutan: step pertama yang error, lalu transaksi Fail
+ * pertama, lalu log error pertama (mis. error script tanpa request HTTP).
+ *
+ * @param {{ steps?: Object[], transactions?: Object[], log?: Object[] } | null | undefined} run
+ * @returns {{ step?: Object, transaction?: Object, log?: Object, text: string } | null}
+ */
+export function runFailure(run) {
+  if (!run) return null;
+  const step = (run.steps ?? []).find((candidate) => candidate.error);
+  if (step) {
+    const where = step.transaction ? `${step.transaction}: ` : "";
+    return { step, text: `${where}${step.error} · ${endpointLabel(step)}` };
+  }
+  const transaction = (run.transactions ?? []).find((tx) => tx.status === "Fail");
+  if (transaction) return { transaction, text: `Transaction ${transaction.name} failed` };
+  const log = (run.log ?? []).find((entry) => entry.level === "error");
+  if (log) return { log, text: log.file ? `${log.msg} (${log.file}:${log.line})` : log.msg };
+  return null;
+}
+
+/**
+ * Step yang dipilih otomatis setelah run selesai: step penyebab gagal, atau step terakhir.
+ *
+ * @param {{ steps?: Object[], transactions?: Object[], log?: Object[] } | null | undefined} run
+ * @returns {Object | null}
+ */
+export function focusStepAfterRun(run) {
+  const steps = run?.steps ?? [];
+  if (steps.length === 0) return null;
+  const failure = runFailure(run);
+  if (failure?.step) return failure.step;
+  if (failure?.transaction) {
+    const tx = failure.transaction;
+    const inTx = steps.filter((step) => step.transaction === tx.name && step.iteration === tx.iteration);
+    if (inTx.length > 0) return inTx[inTx.length - 1];
+  }
+  return steps[steps.length - 1];
+}
+
+/**
+ * Label hasil transaksi/grup step: "2 passed" bila semua lulus, selain itu "1 failed" atau
+ * "1 failed · 2 passed". Menggantikan "0/1 OK" yang berwarna merah tapi bertuliskan OK.
+ *
+ * @param {number} passed
+ * @param {number} total
+ */
+export function passFailLabel(passed, total) {
+  const failed = total - passed;
+  if (failed <= 0) return `${passed} passed`;
+  return passed > 0 ? `${failed} failed · ${passed} passed` : `${failed} failed`;
+}

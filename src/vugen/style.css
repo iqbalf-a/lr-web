@@ -83,10 +83,14 @@
   border-bottom-color: var(--color-accent);
 }
 
-/* Panel kanan punya 8 tab: dirapatkan, dan pindah ke baris kedua (bukan tersembunyi) bila sempit. */
+/* Panel kanan: 4 tab utama + menu "More", dirapatkan agar muat di lebar default. */
 #panelTabBar .ui-tab {
   height: 34px;
-  padding: 0 8px;
+  padding: 0 7px;
+}
+
+#panelMoreBtn {
+  gap: 3px;
 }
 
 /* Badge hitungan kecil di kanan label tab */
@@ -124,6 +128,15 @@
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--color-fg-subtle);
+  max-width: min(60ch, 40vw);
+}
+
+.status-badge.is-action {
+  cursor: pointer;
+}
+
+.status-badge.is-action:hover {
+  background: var(--color-surface);
 }
 
 .status-badge::before {
@@ -377,3 +390,7 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .animate-spin { animation: spin .7s linear infinite; }
+
+#rtsSection > summary::-webkit-details-marker {
+  display: none;
+}

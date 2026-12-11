@@ -899,6 +899,20 @@ export function createEditor(root, { onChange, onBreakpointsChange } = {}) {
       });
     },
 
+    /**
+     * Ganti seluruh isi file aktif (mis. hasil panel Tools) sebagai satu langkah yang bisa di-undo.
+     * @param {string} text
+     * @returns {boolean} false bila editor read-only (run sedang berjalan)
+     */
+    replaceContent(text) {
+      if (view.state.readOnly) return false;
+      const savedScroll = view.scrollDOM.scrollTop;
+      const anchor = Math.min(view.state.selection.main.head, text.length);
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor } });
+      requestAnimationFrame(() => { view.scrollDOM.scrollTop = savedScroll; });
+      return true;
+    },
+
     /** Beautify (reindent) the document content in-place */
     beautify() {
       if (view.state.readOnly) return;

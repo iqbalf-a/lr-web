@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { availableGroups, endpointLabel, endpointParts, formatMs, groupLabel, shortPath, snapshotInfo, statusLabel, stepGroupOf } from "./steps.js";
+import { availableGroups, endpointLabel, endpointParts, focusStepAfterRun, formatMs, groupLabel, passFailLabel, runFailure, shortPath, snapshotInfo, statusLabel, stepGroupOf } from "./steps.js";
 
 const RUN_LOGIC = { init: "vuser_init.c", end: "vuser_end.c" };
 
@@ -146,5 +146,42 @@ describe("statusLabel", () => {
     expect(statusLabel(404, "Not Found")).toBe("404 Not Found");
     expect(statusLabel(0, "")).toBe("-");
     expect(statusLabel(undefined)).toBe("-");
+  });
+});
+
+describe("runFailure / focusStepAfterRun", () => {
+  const ok = (seq, tx) => ({ seq, transaction: tx, iteration: 1, request: { method: "GET", url: `http://h/ok/${seq}` }, response: { status: 200 } });
+  const bad = { seq: 3, transaction: "T_FAIL", iteration: 1, error: "HTTP 500", request: { method: "GET", url: "http://h/status/500" }, response: { status: 500 } };
+
+  it("step error pertama jadi penyebab dan step fokus", () => {
+    const run = { steps: [ok(1), ok(2, "T_A"), bad, ok(4)], transactions: [{ name: "T_FAIL", iteration: 1, status: "Fail" }] };
+    expect(runFailure(run)).toEqual({ step: bad, text: "T_FAIL: HTTP 500 · GET /status/500" });
+    expect(focusStepAfterRun(run)).toBe(bad);
+  });
+
+  it("tanpa step error: transaksi Fail, fokus ke step terakhir transaksi itu", () => {
+    const run = { steps: [ok(1, "T_A"), ok(2, "T_B"), ok(3)], transactions: [{ name: "T_A", iteration: 1, status: "Fail" }] };
+    expect(runFailure(run)?.text).toBe("Transaction T_A failed");
+    expect(focusStepAfterRun(run)?.seq).toBe(1);
+  });
+
+  it("hanya log error: teks log dengan lokasi; fokus ke step terakhir", () => {
+    const run = { steps: [ok(1), ok(2)], log: [{ level: "info", msg: "x" }, { level: "error", msg: "boom", file: "Action.c", line: 7 }] };
+    expect(runFailure(run)?.text).toBe("boom (Action.c:7)");
+    expect(focusStepAfterRun(run)?.seq).toBe(2);
+  });
+
+  it("run lulus: tanpa penyebab; tanpa step: tanpa fokus", () => {
+    expect(runFailure({ steps: [ok(1)] })).toBeNull();
+    expect(focusStepAfterRun({ steps: [] })).toBeNull();
+    expect(runFailure(null)).toBeNull();
+  });
+});
+
+describe("passFailLabel", () => {
+  it("semua lulus / sebagian / semua gagal", () => {
+    expect(passFailLabel(2, 2)).toBe("2 passed");
+    expect(passFailLabel(1, 3)).toBe("2 failed · 1 passed");
+    expect(passFailLabel(0, 1)).toBe("1 failed");
   });
 });

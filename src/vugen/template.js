@@ -65,7 +65,7 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
             <svg width="9" height="9" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true"><rect width="9" height="9" rx="1"/></svg>
             Stop
           </button>
-          <button id="resumeBtn" type="button" disabled
+          <button id="resumeBtn" type="button" disabled title="Resume (F5)"
             class="h-8 rounded-[3px] border px-3 text-[12px] font-medium
                    border-accent/50 text-accent hover:border-accent hover:text-accent-hover
                    disabled:cursor-not-allowed disabled:border-line disabled:text-dim disabled:opacity-30">
@@ -83,7 +83,7 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
             </button>
 
             <div id="runSettingsPanel" role="dialog" aria-label="Run settings" tabindex="-1" hidden
-              class="absolute left-0 top-full z-50 mt-1.5 max-h-[calc(100vh-90px)] w-[340px] overflow-y-auto rounded-[4px] border border-line-strong bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.5)] outline-none">
+              class="absolute left-0 top-full z-50 mt-1.5 max-h-[calc(100dvh-140px)] w-[340px] overflow-y-auto rounded-[4px] border border-line-strong bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.5)] outline-none">
               <p id="runSettingsLock" hidden class="border-b border-line bg-raised px-3 py-1.5 text-[11px] text-warn">Locked while a run is in progress.</p>
 
               <div class="section-head border-b-0 pt-1">Iterations</div>
@@ -121,7 +121,11 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
                 </label>
               </div>
 
-              <div class="section-head border-t border-b-0 pt-1">Timeouts &amp; HTTP <span id="rtsFile" class="ml-1 font-mono text-[10px] font-normal text-muted"></span></div>
+              <details id="rtsSection" class="group border-t border-line">
+              <summary class="section-head cursor-pointer list-none border-b-0 pt-1 hover:text-fg-soft">
+                <span class="mr-1.5 inline-block text-[9px] transition-transform group-open:rotate-90" aria-hidden="true">▶</span>
+                Timeouts &amp; HTTP <span id="rtsFile" class="ml-1 font-mono text-[10px] font-normal text-muted"></span>
+              </summary>
               <div class="px-3 pb-2">
                 <label class="setting-row">
                   <span class="setting-text"><span class="setting-name">HTTP request connect timeout</span><span class="setting-hint">Seconds to wait for a connection (ConnectTimeout).</span></span>
@@ -145,10 +149,16 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
                 </label>
                 <p id="rtsNote" class="pt-1 text-[11px] text-muted">Saved to default.cfg [WEB] when changed.</p>
               </div>
+              </details>
             </div>
           </div>
 
-          <div class="ml-auto">
+          <div class="ml-auto flex items-center gap-1">
+            <button id="shortcutHelpBtn" type="button" title="Keyboard shortcuts (?)"
+              class="flex h-7 cursor-pointer items-center gap-1.5 rounded-[3px] border border-transparent px-2 text-[11px] text-dim hover:border-line-strong hover:text-fg-soft">
+              <kbd class="rounded-[3px] border border-line-strong px-1 font-mono text-[10px] leading-[14px]">?</kbd>
+              Shortcuts
+            </button>
             <button id="layoutResetBtn" type="button" title="Reset panel widths to default"
               class="flex h-7 cursor-pointer items-center gap-1.5 rounded-[3px] border border-transparent px-2 text-[11px] text-dim hover:border-line-strong hover:text-fg-soft">
               <svg width="13" height="11" viewBox="0 0 13 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
@@ -182,8 +192,8 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
               <div id="fileTree" class="min-h-0 flex-1 overflow-auto px-2 py-2 text-[12px] text-dim">No folder opened.</div>
             </div>
             <div id="actionSection" hidden class="flex shrink-0 flex-col border-t border-line" style="max-height:30%">
-              <div class="section-head flex items-center justify-between">
-                <span>Actions</span>
+              <div class="section-head flex items-center justify-between" title="Checked actions run in this order; unchecked actions are skipped">
+                <span>Run Logic</span>
                 <button id="addActionBtn" title="Add new action"
                   class="flex h-5 w-5 items-center justify-center rounded border border-line-strong text-muted hover:border-accent hover:text-fg">
                   <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>
@@ -218,7 +228,7 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
 
         <!-- Kanan: panel tab (Snapshot, Parameter, Log) -->
         <section id="panelRight" class="flex min-h-0 shrink-0 flex-col border-l border-line bg-surface" style="width:340px">
-          <div id="panelTabBar" class="flex min-h-9 shrink-0 flex-wrap items-stretch border-b border-line px-1" role="tablist" aria-label="Right panel tabs"></div>
+          <div id="panelTabBar" class="flex min-h-9 shrink-0 items-stretch border-b border-line px-1" role="tablist" aria-label="Right panel tabs"></div>
           <div class="min-h-0 flex-1 overflow-hidden" id="panelContainer">
             <div id="snapshotPanel" class="h-full" role="tabpanel"></div>
             <div id="parameterPanel" class="h-full hidden" role="tabpanel"></div>

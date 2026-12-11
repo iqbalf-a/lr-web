@@ -13,7 +13,7 @@
 
 import { getStore, subscribe } from "../store.js";
 import { escapeHtml } from "../../shared/html.js";
-import { availableGroups, endpointParts, formatMs, groupLabel, shortPath, stepGroupOf } from "../utils/steps.js";
+import { availableGroups, endpointParts, focusStepAfterRun, formatMs, groupLabel, passFailLabel, runFailure, shortPath, stepGroupOf } from "../utils/steps.js";
 
 /** @type {HTMLElement|null} */
 let root = null;
@@ -33,6 +33,8 @@ const collapsedTransactions = new Set();
 const seenTransactions = new Set();
 /** runId run terakhir yang dirender; berubah = reset seenTransactions */
 let seenRunId = "";
+/** runId run selesai yang transaksi gagalnya sudah dibuka otomatis (sekali per run) */
+let expandedFailuresRunId = "";
 /** @type {Function|null} */
 let unsubscribe = null;
 /** @type {((step: Object) => void)|null} */
@@ -149,7 +151,7 @@ function txSectionHtml(txName, txSteps, run, selectedSeq) {
            data-tx="${escapeHtml(txName)}" title="${escapeHtml(txTitle)}">
         <span class="tx-toggle w-3 shrink-0 text-center text-[12px] leading-none text-muted" aria-expanded="${isExpanded}">${isExpanded ? "▾" : "▸"}</span>
         <span class="tx-name min-w-0 flex-1 truncate font-sans font-semibold ${txFailed ? "text-danger" : "text-fg"}">${escapeHtml(txName)}</span>
-        <span class="shrink-0 text-[11px] tabular-nums ${txFailed ? "text-danger" : "text-ok"}">${okCount}/${txSteps.length} OK</span>
+        <span class="shrink-0 text-[11px] tabular-nums ${txFailed ? "text-danger" : "text-ok"}">${passFailLabel(okCount, txSteps.length)}</span>
         <span class="tx-duration w-14 shrink-0 text-right text-[11px] tabular-nums text-muted">${escapeHtml(formatMs(duration))}</span>
       </div>
       <div class="tx-body ${isExpanded ? "" : "hidden"}" data-tx-body="${escapeHtml(txName)}">
@@ -172,7 +174,7 @@ function updateTxHeader(sectionEl, txSteps, run) {
   const spans = header.querySelectorAll("span");
   // spans: [toggle, name, okCount, duration]
   if (spans[1]) spans[1].className = `tx-name min-w-0 flex-1 truncate font-sans font-semibold ${txFailed ? "text-danger" : "text-fg"}`;
-  if (spans[2]) { spans[2].textContent = `${okCount}/${txSteps.length} OK`; spans[2].className = `shrink-0 text-[11px] tabular-nums ${txFailed ? "text-danger" : "text-ok"}`; }
+  if (spans[2]) { spans[2].textContent = passFailLabel(okCount, txSteps.length); spans[2].className = `shrink-0 text-[11px] tabular-nums ${txFailed ? "text-danger" : "text-ok"}`; }
   if (spans[3]) spans[3].textContent = formatMs(duration);
 }
 
@@ -192,6 +194,17 @@ function renderSteps(state) {
   const group = state.selectedIteration;
   const steps = run.steps.filter((step) => stepGroupOf(step, runLogic) === group);
 
+  // Run selesai: transaksi yang gagal dibuka sekali, supaya step penyebabnya langsung terlihat
+  if (!state.isRunning && run.status && run.status !== "running" && (run.runId ?? "") !== expandedFailuresRunId) {
+    expandedFailuresRunId = run.runId ?? "";
+    for (const step of run.steps) {
+      const txName = step.transaction || "No Transaction";
+      seenTransactions.add(txName);
+      if (!isOk(step)) collapsedTransactions.delete(txName);
+    }
+    for (const tx of run.transactions ?? []) if (tx.status === "Fail") collapsedTransactions.delete(tx.name);
+  }
+
   if (steps.length === 0) {
     lastIncremental = { runId: "", group: "", stepCount: 0, collapsedKey: "" };
     stepListEl.innerHTML = `<div class="px-3 py-2 text-[12px] text-dim">No steps for ${escapeHtml(groupLabel(group))}</div>`;
@@ -209,10 +222,12 @@ function renderSteps(state) {
   // Transaksi baru yang belum pernah muncul di run ini → auto-collapse (default tertutup)
   const runId = run.runId ?? "";
   if (runId !== seenRunId) { seenRunId = runId; seenTransactions.clear(); }
-  for (const txName of txMap.keys()) {
+  const finished = !state.isRunning && Boolean(run.status) && run.status !== "running";
+  for (const [txName, txSteps] of txMap) {
     if (!seenTransactions.has(txName)) {
       seenTransactions.add(txName);
-      collapsedTransactions.add(txName);
+      // Run sudah selesai (mis. pindah iterasi): transaksi yang gagal tetap terbuka
+      if (!(finished && txSteps.some((step) => !isOk(step)))) collapsedTransactions.add(txName);
     }
   }
 
@@ -280,6 +295,20 @@ function selectStep(seq) {
   onSelectStep?.(step);
 }
 
+/**
+ * Pilih step dari luar daftar (otomatis setelah run, klik banner/status): pindah ke grupnya,
+ * buka transaksinya, tampilkan snapshot-nya. Tidak membuka file di editor.
+ * @param {Object} step
+ */
+export function focusStep(step) {
+  const store = getStore();
+  const state = store.get();
+  const group = stepGroupOf(step, state.project?.runLogic);
+  collapsedTransactions.delete(step.transaction || "No Transaction");
+  lastRenderKey = "";
+  store.set({ selectedIteration: group, selectedStep: step });
+}
+
 /** seq step terpilih pada render terakhir; berubah -> buka transaksinya & scroll ke barisnya */
 let lastSelectedSeq = null;
 
@@ -301,7 +330,8 @@ function updateBanner(state) {
   }
 
   const steps = run.steps ?? [];
-  const okCount = steps.filter((s) => !s.error && s.response?.status >= 200 && s.response?.status < 400).length;
+  const okCount = steps.filter(isOk).length;
+  const failure = status === "failed" ? runFailure(run) : null;
   const durationSec = run.durationMs ? (run.durationMs / 1000).toFixed(1) + "s" : "";
 
   const isPassed = status === "passed";
@@ -316,12 +346,18 @@ function updateBanner(state) {
       : "bg-danger/15 border-danger/60 text-danger";
   const iconColor = isPassed ? "text-ok" : isStopped ? "text-warn" : "text-danger";
 
+  const focusable = Boolean(focusStepAfterRun(run)) && !isPassed;
   resultBanner.hidden = false;
-  resultBanner.className = `shrink-0 flex items-center gap-2 px-3 py-1.5 border-b ${colorClass}`;
+  resultBanner.className = `shrink-0 border-b px-3 py-1.5 ${colorClass} ${focusable ? "cursor-pointer hover:brightness-125" : ""}`;
+  resultBanner.title = focusable ? "Show the step that failed" : "";
   resultBanner.innerHTML = `
-    <span class="text-[13px] font-bold ${iconColor}">${icon}</span>
-    <span class="font-mono text-[12px] font-bold tracking-wide">${label}</span>
-    <span class="ml-auto font-mono text-[11px] opacity-70">${okCount}/${steps.length} OK${durationSec ? " · " + durationSec : ""}</span>
+    <div class="flex items-center gap-2">
+      <span class="text-[13px] font-bold ${iconColor}">${icon}</span>
+      <span class="font-mono text-[12px] font-bold tracking-wide">${label}</span>
+      <span class="ml-auto shrink-0 font-mono text-[11px] opacity-70">${durationSec}</span>
+    </div>
+    <div class="font-mono text-[11px] opacity-80">${steps.length ? passFailLabel(okCount, steps.length) : "no requests"}</div>
+    ${failure ? `<div class="mt-0.5 break-words font-mono text-[11px] [overflow-wrap:anywhere]">${escapeHtml(failure.text)}</div>` : ""}
   `;
 }
 
@@ -404,6 +440,11 @@ export function createStepList(container, { onSelect } = {}) {
       lastRenderKey = "";
       render();
     }
+  });
+
+  resultBanner.addEventListener("click", () => {
+    const step = focusStepAfterRun(getStore().get().currentRun);
+    if (step) focusStep(step);
   });
 
   collapseAllBtn.addEventListener("click", () => {

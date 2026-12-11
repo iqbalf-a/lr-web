@@ -1,5 +1,10 @@
 /**
  * src/components/toolsPanel.js — Tab Tools: perf-toolbox copy-paste tools.
+ *
+ * Tool script (bukan HAR) bisa langsung memakai file yang terbuka di editor ("Use current file")
+ * dan menulis hasilnya kembali ke sana ("Apply to <file>", bisa di-undo dengan Ctrl+Z), jadi
+ * tidak perlu copy-paste manual. Tombol proses sengaja tidak memakai ikon/label "Run" agar tidak
+ * tertukar dengan Run script.
  */
 
 import { callTool } from "../api.js";
@@ -15,7 +20,7 @@ const TOOLS = [
       { key: "startStep", label: "Start step", type: "number", default: 1 },
       { key: "bpOverride", label: "BP override", type: "text", default: "", placeholder: "auto" },
     ],
-    runLabel: "Run",
+    runLabel: "Process",
   },
   {
     id: "txIndexer",
@@ -26,7 +31,7 @@ const TOOLS = [
       { key: "startStep", label: "Start step", type: "number", default: 1 },
       { key: "bpNum", label: "BP number", type: "text", default: "", placeholder: "auto" },
     ],
-    runLabel: "Run",
+    runLabel: "Process",
   },
   {
     id: "snapshotIndexer",
@@ -36,7 +41,7 @@ const TOOLS = [
     options: [
       { key: "startIndex", label: "Start index", type: "number", default: 1 },
     ],
-    runLabel: "Run",
+    runLabel: "Process",
   },
   {
     id: "seqWrapper",
@@ -46,7 +51,7 @@ const TOOLS = [
     options: [
       { key: "seqVar", label: "Seq var", type: "text", default: "seq1", placeholder: "seq1" },
     ],
-    runLabel: "Run",
+    runLabel: "Process",
   },
   {
     id: "actionIndexer",
@@ -56,7 +61,7 @@ const TOOLS = [
     options: [
       { key: "paramName", label: "Param name", type: "text", default: "subTrans", placeholder: "subTrans" },
     ],
-    runLabel: "Run",
+    runLabel: "Process",
   },
   {
     id: "harConverter",
@@ -92,7 +97,14 @@ const METHOD_COLOR = { GET: "text-info", POST: "text-accent", PUT: "text-ok", DE
 const SKIP_REQ_PREVIEW = new Set(["cookie", "user-agent", "accept-encoding", "connection", "accept-language", "accept"]);
 const SKIP_RES_PREVIEW = new Set(["set-cookie"]);
 
-export function createToolsPanel(container) {
+/**
+ * @param {HTMLElement} container
+ * @param {{
+ *   getActiveDoc?: () => ({ path: string, text: string } | null),
+ *   applyToActiveDoc?: (text: string) => string | null,
+ * }} [hooks] applyToActiveDoc: kembalikan pesan error, atau null bila berhasil
+ */
+export function createToolsPanel(container, { getActiveDoc, applyToActiveDoc } = {}) {
   let activeTool = TOOLS[0];
   let harFile = null;
   let harInputMode = "file";
@@ -324,27 +336,37 @@ export function createToolsPanel(container) {
         ${renderOptions(tool)}
       </div>
       <!-- uppercase tracking-wide: matches existing panel section header convention in this app -->
-      <label ${!tool.hasDropZone || harInputMode === "paste" ? 'for="tools-input"' : ''} class="mb-1 text-[11px] font-semibold text-muted uppercase tracking-wide">Input</label>
+      <div class="mb-1 flex items-center gap-2">
+        <label ${!tool.hasDropZone || harInputMode === "paste" ? 'for="tools-input"' : ''} class="text-[11px] font-semibold text-muted uppercase tracking-wide">Input</label>
+        ${!tool.hasDropZone && getActiveDoc ? `<button type="button" id="tools-use-current"
+          class="ml-auto h-5 cursor-pointer shrink-0 rounded-[3px] border border-line-strong px-2 text-[10px] leading-none text-fg-subtle hover:border-accent hover:text-accent">
+          Use current file
+        </button>` : ""}
+      </div>
       ${tool.hasDropZone
         ? renderHarInput()
-        : `<textarea id="tools-input" rows="10" spellcheck="false" placeholder="Paste a VuGen script here..."
+        : `<textarea id="tools-input" rows="10" spellcheck="false" placeholder="Paste a VuGen script here, or click Use current file..."
             class="w-full flex-1 resize-none rounded-[3px] border border-line bg-raised px-2.5 py-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent"></textarea>`
       }
       <div class="mt-2">
         <button type="button" id="tools-run-btn"
           class="flex h-8 cursor-pointer items-center gap-1.5 rounded-[3px] border border-accent bg-accent px-4 text-[12px] font-bold text-on-accent hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed">
-          <svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M0 0.5L9 5L0 9.5V0.5Z"/></svg>
           ${escapeHtml(tool.runLabel)}
         </button>
       </div>
-      <div class="mt-3 flex items-center gap-2">
+      <div class="mt-3 flex flex-wrap items-center gap-2">
         <label for="tools-output" class="text-[11px] font-semibold text-muted uppercase tracking-wide">Output</label>
+        <span class="ml-auto"></span>
+        <button type="button" id="tools-apply-btn" hidden
+          class="h-5 cursor-pointer shrink-0 rounded-[3px] border border-accent/60 px-2 text-[10px] leading-none text-accent hover:border-accent">
+          Apply to editor
+        </button>
         <button type="button" id="tools-copy-btn" hidden
-          class="ml-auto h-5 cursor-pointer shrink-0 rounded-[3px] border border-line-strong px-2 text-[10px] leading-none text-fg-subtle hover:border-accent hover:text-accent">
+          class="h-5 cursor-pointer shrink-0 rounded-[3px] border border-line-strong px-2 text-[10px] leading-none text-fg-subtle hover:border-accent hover:text-accent">
           Copy
         </button>
       </div>
-      <div id="tools-log" hidden class="mb-1 rounded-[3px] bg-raised px-2.5 py-1.5 text-[11px] font-mono text-muted"></div>
+      <div id="tools-log" hidden class="mb-1 whitespace-pre-wrap rounded-[3px] bg-raised px-2.5 py-1.5 text-[11px] font-mono text-muted [overflow-wrap:anywhere]"></div>
       <textarea id="tools-output" rows="${outputRows}" readonly spellcheck="false" placeholder="The result appears here..."
         class="w-full flex-1 resize-none rounded-[3px] border border-line bg-page px-2.5 py-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent"></textarea>`;
   }
@@ -483,6 +505,24 @@ export function createToolsPanel(container) {
     const runBtn = container.querySelector("#tools-run-btn");
     if (runBtn) runBtn.addEventListener("click", runTool);
 
+    // Isi input dari file yang terbuka di editor
+    container.querySelector("#tools-use-current")?.addEventListener("click", () => {
+      const doc = getActiveDoc?.();
+      const inputEl = /** @type {HTMLTextAreaElement|null} */ (container.querySelector("#tools-input"));
+      if (!doc) { showLog(["ERROR: No file is open in the editor."]); return; }
+      if (inputEl) inputEl.value = doc.text;
+      showLog([`Input taken from ${doc.path}.`]);
+    });
+
+    // Tulis hasil ke file aktif (undo: Ctrl+Z di editor)
+    container.querySelector("#tools-apply-btn")?.addEventListener("click", () => {
+      const out = /** @type {HTMLTextAreaElement|null} */ (container.querySelector("#tools-output"));
+      if (!out?.value || !applyToActiveDoc) return;
+      const doc = getActiveDoc?.();
+      const error = applyToActiveDoc(out.value);
+      showLog([error ? `ERROR: ${error}` : `Applied to ${doc?.path ?? "the editor"}. Press Ctrl+Z in the editor to undo, Ctrl+S to save.`]);
+    });
+
     // Copy
     const copyBtn = container.querySelector("#tools-copy-btn");
     if (copyBtn) {
@@ -536,6 +576,21 @@ export function createToolsPanel(container) {
         if (moreEl?.classList.contains("har-more")) { moreEl.classList.remove("hidden"); btn.remove(); }
       });
     });
+  }
+
+  /** Tombol "Apply to <file>": hanya untuk tool script, bila ada hasil dan file terbuka */
+  function updateApplyButton(hasOutput) {
+    const btn = container.querySelector("#tools-apply-btn");
+    if (!btn) return;
+    const doc = getActiveDoc?.();
+    const output = /** @type {HTMLTextAreaElement|null} */ (container.querySelector("#tools-output"))?.value ?? "";
+    // Hasil sama persis dengan isi file: tidak ada yang perlu diterapkan
+    const usable = hasOutput && !activeTool.hasDropZone && Boolean(applyToActiveDoc) && Boolean(doc) && output !== doc?.text;
+    btn.hidden = !usable;
+    if (usable && doc) {
+      btn.textContent = `Apply to ${doc.path.split(/[\\/]/).pop()}`;
+      btn.title = `Replace the content of ${doc.path} with this result (undo with Ctrl+Z)`;
+    }
   }
 
   function reRenderMain() {
@@ -594,9 +649,11 @@ export function createToolsPanel(container) {
       if (!input.trim()) { showLog(["ERROR: Input is empty."]); return; }
     }
 
-    if (runBtn) { runBtn.disabled = true; runBtn.textContent = "Running…"; }
+    if (runBtn) { runBtn.disabled = true; runBtn.textContent = "Processing…"; }
     outputEl.value = "";
     if (copyBtn) copyBtn.hidden = true;
+    const applyHidden = container.querySelector("#tools-apply-btn");
+    if (applyHidden) applyHidden.hidden = true;
     showLog([]);
 
     try {
@@ -616,6 +673,8 @@ export function createToolsPanel(container) {
       if (outEl) outEl.value = result.output ?? "";
       showLog(result.log ?? []);
       if (cpBtn) cpBtn.hidden = !result.output;
+      // Tool melaporkan ERROR: hasilnya tidak ditawarkan untuk ditulis ke editor
+      updateApplyButton(Boolean(result.output) && !(result.log ?? []).some((line) => String(line).startsWith("ERROR")));
     } catch (err) {
       showLog([`ERROR: ${err.message}`]);
     } finally {
@@ -624,7 +683,7 @@ export function createToolsPanel(container) {
       const btn = freshBtn ?? runBtn;
       if (btn) {
         btn.disabled = false;
-        btn.innerHTML = `<svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M0 0.5L9 5L0 9.5V0.5Z"/></svg> ${escapeHtml(activeTool.runLabel)}`;
+        btn.textContent = activeTool.runLabel;
       }
     }
   }

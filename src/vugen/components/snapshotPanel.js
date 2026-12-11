@@ -468,12 +468,11 @@ function getEmptyStateHtml() {
   let msg;
   if (!run) {
     msg = "Run a script to see HTTP snapshots";
-  } else if (!state.isRunning && run.steps?.length === 0) {
-    msg = "Run completed with no steps";
-  } else if (!state.isRunning && !run.steps?.some(s => s.type === "http")) {
+  } else if (!state.isRunning && !(run.steps?.length > 0)) {
+    // Setiap step adalah request HTTP (type = nama fungsinya, mis. web_custom_request)
     msg = "Run completed — no HTTP requests were made";
   } else {
-    msg = "Select a step on the left to view the snapshot";
+    msg = "Select a step in the Run list to view its snapshot";
   }
   return `
     <div class="flex h-full items-center justify-center bg-surface">

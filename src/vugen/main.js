@@ -24,9 +24,9 @@ import { createStartPage } from "./components/startPage.js";
 import { createEditor } from "./components/editor.js";
 import { renderFileTree } from "./components/fileTree.js";
 import { createToolbar, rememberRecent } from "./components/runToolbar.js";
-import { createStepList } from "./components/stepList.js";
+import { createStepList, focusStep } from "./components/stepList.js";
 import { callEndLine, statementStartLine } from "./utils/callRange.js";
-import { stepGroupOf } from "./utils/steps.js";
+import { focusStepAfterRun, formatMs, runFailure, stepGroupOf } from "./utils/steps.js";
 import { createSnapshotPanel } from "./components/snapshotPanel.js";
 import { createParameterPanel } from "./components/parameterPanel.js";
 import { createLogPanel } from "./components/logPanel.js";
@@ -38,6 +38,7 @@ import { createSearchPanel } from "./components/searchPanel.js";
 import { createOutlinePanel } from "./components/outlinePanel.js";
 import { createActionPanel, handleAddAction, getActiveActions } from "./components/actionPanel.js";
 import { createToolsPanel } from "./components/toolsPanel.js";
+import { toggleShortcutHelp } from "./components/shortcutHelp.js";
 import { createRunSettings } from "./components/runSettings.js";
 import { toggleLibraryPicker } from "./components/libraryPicker.js";
 import { showOpeningDialog, completeOpeningDialog, failOpeningDialog } from "./components/openingDialog.js";
@@ -192,6 +193,12 @@ const store = initStore({
   /** @type {"checking" | "ok" | "warn" | "error"} */
   health: "checking",
   status: "Checking API…",
+  /**
+   * Tooltip dan aksi klik untuk pill status, hanya berlaku selama `status` masih teks yang sama
+   * (status lain menimpanya tanpa perlu mengosongkan field ini).
+   * @type {{ status: string, text: string, focus?: Object } | null}
+   */
+  statusDetail: null,
   /** @type {any} */
   project: null,
   /** @type {string | null} */
@@ -270,6 +277,20 @@ function renderProjectChip(scriptPath) {
   projectChip.title = scriptPath;
 }
 
+/** Klik pill status setelah run gagal: tampilkan step penyebabnya */
+els.status.addEventListener("click", () => {
+  const { status, statusDetail } = store.get();
+  if (statusDetail?.status !== status || !statusDetail.focus) return;
+  showStepAfterRun(statusDetail.focus);
+});
+
+/** Pilih step hasil run di daftar step dan tampilkan snapshot-nya (tanpa membuka file) */
+function showStepAfterRun(step) {
+  switchLeftTab("run");
+  focusStep(step);
+  switchPanel("snapshot");
+}
+
 document.querySelector("#changeProjectBtn")?.addEventListener("click", () => {
   projectChip?.setAttribute("hidden", "");
   pathZone?.classList.remove("hidden");
@@ -277,10 +298,20 @@ document.querySelector("#changeProjectBtn")?.addEventListener("click", () => {
 });
 
 /** Cache nilai DOM terakhir agar subscriber tidak menulis ulang properti yang sama */
-const _prev = { status: "", health: "", runDisabled: false, stopDisabled: true, resumeDisabled: true, browseDisabled: false, running: false, projectPath: "" };
+const _prev = { status: "", statusDetail: /** @type {any} */ (null), health: "", runDisabled: false, stopDisabled: true, resumeDisabled: true, browseDisabled: false, running: false, projectPath: "" };
 
 store.subscribe((state) => {
-  if (_prev.status !== state.status) { _prev.status = state.status; els.status.textContent = state.status; }
+  if (_prev.status !== state.status || _prev.statusDetail !== state.statusDetail) {
+    _prev.status = state.status;
+    _prev.statusDetail = state.statusDetail;
+    const detail = state.statusDetail?.status === state.status ? state.statusDetail : null;
+    const text = document.createElement("span");
+    text.className = "min-w-0 truncate";
+    text.textContent = state.status;
+    els.status.replaceChildren(text);
+    els.status.title = detail?.text ?? state.status;
+    els.status.classList.toggle("is-action", Boolean(detail?.focus));
+  }
   if (_prev.health !== state.health) { _prev.health = state.health; els.status.dataset.state = state.health; }
   const runDis = state.isRunning || !state.project;
   if (_prev.runDisabled !== runDis) { _prev.runDisabled = runDis; els.runBtn.disabled = runDis; }
@@ -345,13 +376,26 @@ document.addEventListener("keydown", (event) => {
   if (!isModeActive("vugen")) return;
   if (event.key === "F5" && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
+    const { isRunning, isPaused, project } = store.get();
     if (event.shiftKey) {
-      if (store.get().isRunning) void stopRunFlow();
-    } else {
-      if (!store.get().isRunning && store.get().project) els.runBtn.click();
+      if (isRunning) void stopRunFlow();
+    } else if (isPaused) {
+      void resumeRunFlow(); // seperti VuGen: F5 melanjutkan run yang berhenti di breakpoint
+    } else if (!isRunning && project) {
+      els.runBtn.click();
     }
   }
 });
+
+// "?" = daftar shortcut, kecuali saat mengetik di kolom teks atau editor
+document.addEventListener("keydown", (event) => {
+  if (!isModeActive("vugen") || event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = /** @type {HTMLElement} */ (event.target);
+  if (target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], .cm-editor")) return;
+  event.preventDefault();
+  toggleShortcutHelp();
+});
+document.querySelector("#shortcutHelpBtn")?.addEventListener("click", () => toggleShortcutHelp());
 
 // Kursor/klik di mana pun pada area sebuah API di editor (dari `web_custom_request(` sampai `LAST);`)
 // memilih step-nya dan menampilkan snapshot-nya, seperti di VuGen. Tanpa lompat balik ke editor.
@@ -427,32 +471,72 @@ createToolbar({
 });
 
 // Panel tabs
+/** Tab panel kanan: empat tab utama selalu tampil, sisanya di menu "More" (satu baris, tidak padat) */
 const panelTabs = [
-  { id: "snapshot", label: "Snapshot", el: els.snapshotPanel },
-  { id: "parameter", label: "Runtime Data", el: els.parameterPanel },
-  { id: "log", label: "Log", el: els.logPanel },
-  { id: "transactions", label: "Transactions", el: els.transactionsPanel },
-  { id: "toolbox", label: "Toolbox", el: els.toolboxPanel },
-  { id: "search", label: "Search", el: els.searchPanel },
-  { id: "outline", label: "Tx Map", el: els.outlinePanel },
-  { id: "tools", label: "Tools", el: els.toolsPanel },
+  { id: "snapshot", label: "Snapshot", el: els.snapshotPanel, primary: true },
+  { id: "parameter", label: "Runtime Data", el: els.parameterPanel, primary: true },
+  { id: "log", label: "Log", el: els.logPanel, primary: true },
+  { id: "transactions", label: "Transactions", el: els.transactionsPanel, primary: true },
+  { id: "toolbox", label: "Toolbox", el: els.toolboxPanel, hint: "Insert VuGen functions" },
+  { id: "search", label: "Search", el: els.searchPanel, hint: "Find text in all script files" },
+  { id: "outline", label: "Tx Map", el: els.outlinePanel, hint: "Transactions and requests per file" },
+  { id: "tools", label: "Tools", el: els.toolsPanel, hint: "Convert and clean up script code" },
 ];
 let activePanelId = "snapshot";
 
 function renderPanelTabs() {
-  if (!els.panelTabBar) return;
-  if (!els.panelTabBar.children.length) {
-    els.panelTabBar.innerHTML = panelTabs.map(tab => `
-      <button type="button" class="ui-tab" role="tab" aria-selected="${tab.id === activePanelId}" aria-controls="${tab.el?.id ?? ""}" data-panel="${tab.id}">${tab.label}</button>
-    `).join("");
-    els.panelTabBar.querySelectorAll("button[data-panel]").forEach(btn => {
-      btn.addEventListener("click", () => switchPanel(btn.dataset.panel));
+  const bar = els.panelTabBar;
+  if (!bar) return;
+  if (!bar.children.length) {
+    const primary = panelTabs.filter((tab) => tab.primary);
+    const more = panelTabs.filter((tab) => !tab.primary);
+    bar.innerHTML = `
+      ${primary.map((tab) => `<button type="button" class="ui-tab" role="tab" aria-selected="false" aria-controls="${tab.el?.id ?? ""}" data-panel="${tab.id}">${tab.label}</button>`).join("")}
+      <div class="relative ml-auto flex">
+        <button type="button" id="panelMoreBtn" class="ui-tab" role="tab" aria-selected="false" aria-haspopup="menu" aria-expanded="false">
+          <span id="panelMoreLabel">More</span><span class="text-[9px]" aria-hidden="true">▾</span>
+        </button>
+        <div id="panelMoreMenu" role="menu" hidden
+          class="absolute right-0 top-full z-50 mt-1 w-60 rounded-[4px] border border-line-strong bg-surface py-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+          ${more.map((tab) => `
+            <button type="button" role="menuitem" data-panel="${tab.id}"
+              class="flex w-full flex-col items-start px-3 py-1.5 text-left hover:bg-raised">
+              <span class="text-[12px] text-fg">${tab.label}</span>
+              <span class="text-[11px] text-muted">${tab.hint}</span>
+            </button>`).join("")}
+        </div>
+      </div>`;
+    const moreBtn = /** @type {HTMLButtonElement} */ (bar.querySelector("#panelMoreBtn"));
+    const menu = /** @type {HTMLElement} */ (bar.querySelector("#panelMoreMenu"));
+    const setMenu = (open) => {
+      menu.hidden = !open;
+      moreBtn.setAttribute("aria-expanded", String(open));
+    };
+    bar.querySelectorAll("button[data-panel]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMenu(false);
+        switchPanel(/** @type {HTMLElement} */ (btn).dataset.panel);
+      });
     });
-  } else {
-    els.panelTabBar.querySelectorAll("button[data-panel]").forEach(btn => {
-      btn.setAttribute("aria-selected", String(btn.dataset.panel === activePanelId));
+    moreBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setMenu(menu.hidden);
+    });
+    document.addEventListener("click", (event) => {
+      if (!menu.hidden && !menu.contains(/** @type {Node} */ (event.target))) setMenu(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !menu.hidden) setMenu(false);
     });
   }
+  bar.querySelectorAll('button[role="tab"][data-panel]').forEach((btn) => {
+    btn.setAttribute("aria-selected", String(/** @type {HTMLElement} */ (btn).dataset.panel === activePanelId));
+  });
+  // Tab dari menu "More" yang aktif: tombol More memakai namanya dan tampil aktif
+  const activeMore = panelTabs.find((tab) => tab.id === activePanelId && !tab.primary);
+  const moreLabel = bar.querySelector("#panelMoreLabel");
+  if (moreLabel) moreLabel.textContent = activeMore ? activeMore.label : "More";
+  bar.querySelector("#panelMoreBtn")?.setAttribute("aria-selected", String(Boolean(activeMore)));
 }
 
 function switchPanel(panelId) {
@@ -489,7 +573,14 @@ createStepList(els.stepList, { onSelect: (step) => void revealStep(step) });
 createSnapshotPanel(els.snapshotPanel);
 createParameterPanel(els.parameterPanel);
 createLogPanel(els.logPanel);
-createTransactionsPanel(els.transactionsPanel);
+createTransactionsPanel(els.transactionsPanel, {
+  // Klik transaksi: step pertamanya yang gagal, atau step terakhirnya
+  onSelect: (name) => {
+    const steps = (store.get().currentRun?.steps ?? []).filter((step) => (step.transaction || "No Transaction") === name);
+    const step = steps.find((candidate) => candidate.error) ?? steps[steps.length - 1];
+    if (step) showStepAfterRun(step);
+  },
+});
 createToolboxPanel(els.toolboxPanel);
 const searchPanelApi = createSearchPanel(els.searchPanel);
 createOutlinePanel(els.outlinePanel, {
@@ -510,7 +601,16 @@ if (els.actionList) {
   });
   els.addActionBtn?.addEventListener("click", () => void handleAddAction());
 }
-createToolsPanel(els.toolsPanel);
+createToolsPanel(els.toolsPanel, {
+  getActiveDoc: () => {
+    const { activePath } = store.get();
+    return activePath && docs.has(activePath) ? { path: activePath, text: editor.getValue() } : null;
+  },
+  applyToActiveDoc: (text) => {
+    if (!store.get().activePath) return "No file is open in the editor.";
+    return editor.replaceContent(text) ? null : "The editor is read-only while a run is in progress.";
+  },
+});
 
 // Wire search panel ↔ editor
 searchPanelApi.setGoToHandler(async (file, line, from, to) => {
@@ -632,6 +732,21 @@ function refreshCompletions() {
   editor.setCompletions(paramNames, varNames);
 }
 
+/**
+ * Pesan status setelah script dibuka, dalam bahasa biasa; peringatan lengkap di tooltip.
+ * @param {any} project
+ */
+function openedStatus(project) {
+  const files = `${project.files.length} file${project.files.length === 1 ? "" : "s"}`;
+  const order = project.runLogic.source === "config"
+    ? `run order from ${project.runLogic.configFile ?? "default.usp"}`
+    : "default run order (no run logic file)";
+  const count = project.warnings.length;
+  const status = `Opened · ${files} · ${order}${count > 0 ? ` · ${count} warning${count === 1 ? "" : "s"}` : ""}`;
+  const text = [status, ...project.warnings.map((warning) => `⚠ ${warning}`)].join("\n");
+  return { status, statusDetail: { status, text } };
+}
+
 async function openProjectPath(path) {
   store.set({ health: "checking", status: `Opening ${path}…` });
   showOpeningDialog(path);
@@ -657,9 +772,7 @@ async function openProjectPath(path) {
       liveAt: null,
       logCount: 0,
       health: project.warnings.length > 0 ? "warn" : "ok",
-      status: `${project.files.length} file · Run Logic: ${project.runLogic.source}${
-        project.warnings.length > 0 ? ` · ${project.warnings.length} warning` : ""
-      }`,
+      ...openedStatus(project),
     });
 
     editor.setDoc("");
@@ -1156,11 +1269,33 @@ function handleRunEvent(event, runId, scriptPath) {
   }
 }
 
+/**
+ * Pesan status setelah run selesai: hasil, penyebab gagal (bila ada), jumlah request, durasi.
+ * Bila gagal, pill status bisa diklik untuk menampilkan step penyebabnya.
+ * @param {any} run
+ */
+function runDoneStatus(run) {
+  const steps = run.steps ?? [];
+  const duration = run.durationMs >= 1000 ? `${(run.durationMs / 1000).toFixed(1)}s` : formatMs(run.durationMs);
+  const summary = `${steps.length} request${steps.length === 1 ? "" : "s"} · ${duration}`;
+  if (run.status !== "failed") {
+    return { health: run.status === "passed" ? "ok" : "warn", status: `Run ${run.status} · ${summary}`, statusDetail: null };
+  }
+  const failure = runFailure(run);
+  const status = failure ? `Run failed: ${failure.text}` : `Run failed · ${summary}`;
+  const focus = focusStepAfterRun(run);
+  const text = `${status}\n${summary}${focus ? "\nClick to show the step that failed." : ""}`;
+  return { health: "error", status, statusDetail: { status, text, ...(focus ? { focus } : {}) } };
+}
+
 /** Fetch full run result after completion */
 async function fetchRunResult(runId, scriptPath) {
   try {
     const run = await getRun(runId, scriptPath);
-    store.set({ currentRun: { ...run, scriptPath } });
+    store.set({ currentRun: { ...run, scriptPath }, ...runDoneStatus(run) });
+    // Seperti VuGen setelah replay: langsung tampilkan step yang gagal (atau step terakhir)
+    const focus = focusStepAfterRun(run);
+    if (focus) showStepAfterRun(focus);
   } catch (error) {
     store.set({ health: "error", status: `Failed to fetch run result: ${messageOf(error)}` });
   }
