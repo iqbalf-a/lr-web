@@ -45,7 +45,7 @@ export async function handleUpload(req, res, url) {
   const total = Number(req.headers["content-length"]) || 0;
   if (total > MAX_UPLOAD_BYTES) {
     res.setHeader("Connection", "close");
-    return sendJson(res, 413, { error: `Ukuran ZIP melebihi batas ${(MAX_UPLOAD_BYTES / 2 ** 30).toFixed(1)} GB.` });
+    return sendJson(res, 413, { error: `The ZIP is larger than the ${(MAX_UPLOAD_BYTES / 2 ** 30).toFixed(1)} GB limit.` });
   }
 
   // eslint-disable-next-line no-control-regex -- sengaja membuang karakter kontrol dari nama file
@@ -62,7 +62,7 @@ export async function handleUpload(req, res, url) {
       new Transform({
         transform(chunk, _encoding, callback) {
           received += chunk.length;
-          if (received > MAX_UPLOAD_BYTES) return callback(new Error("Ukuran ZIP melebihi batas upload."));
+          if (received > MAX_UPLOAD_BYTES) return callback(new Error("The ZIP is larger than the upload limit."));
           hash.update(chunk);
           if (total) progress.set(received / total);
           callback(null, chunk);

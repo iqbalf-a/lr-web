@@ -404,8 +404,10 @@ function openDatEditor(projectPath, filePath, onAfterSave) {
   document.body.append(overlay);
 
   let dirty = false;
+  let baseMtimeMs;
 
   readFile(projectPath, filePath).then(result => {
+    baseMtimeMs = result.mtimeMs;
     textarea.value = result.text;
     textarea.readOnly = false;
     updateGutter();
@@ -431,7 +433,13 @@ function openDatEditor(projectPath, filePath, onAfterSave) {
     saveBtn.disabled = true;
     saveBtn.textContent = "Saving…";
     try {
-      await saveFile({ path: projectPath, file: filePath, text: textarea.value });
+      try {
+        await saveFile({ path: projectPath, file: filePath, text: textarea.value, baseMtimeMs });
+      } catch (e) {
+        // File .dat diubah orang lain sejak modal dibuka.
+        if (e.status !== 409 || !window.confirm(`${e.message}\n\nOverwrite it with your version? (A backup is kept.)`)) throw e;
+        await saveFile({ path: projectPath, file: filePath, text: textarea.value, force: true });
+      }
       dirty = false;
       toast(`${filePath} saved.`, "info");
       await onAfterSave?.();

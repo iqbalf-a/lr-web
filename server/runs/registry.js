@@ -17,6 +17,9 @@
  * @property {Promise<any>} done - resolve setelah saveRun selesai
  * @property {{ file: string, line: number, message: string }[]} warnings
  * @property {boolean} stopRequested
+ * @property {string} [profile] - profile yang memulai run (panel status admin)
+ * @property {string} [scriptDir] - folder script yang dijalankan
+ * @property {number} [startedAt] - epoch ms
  */
 
 /** Jeda sebelum child dibunuh paksa setelah diminta berhenti */
@@ -116,4 +119,21 @@ export function runningRunCount() {
   let count = 0;
   for (const run of runs.values()) if (isAlive(run.child)) count++;
   return count;
+}
+
+/**
+ * Run yang child-nya masih hidup, untuk panel status admin.
+ * @returns {{ runId: string, profile: string, scriptDir: string, startedAt: number, stopRequested: boolean }[]}
+ */
+export function listActiveRuns() {
+  return [...runs.values()]
+    .filter((run) => isAlive(run.child))
+    .map((run) => ({
+      runId: run.runId,
+      profile: run.profile ?? "_",
+      scriptDir: run.scriptDir ?? "",
+      startedAt: run.startedAt ?? 0,
+      stopRequested: run.stopRequested,
+    }))
+    .sort((a, b) => a.startedAt - b.startedAt);
 }

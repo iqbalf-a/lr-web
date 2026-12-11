@@ -138,7 +138,7 @@ export async function readScriptFile(scriptDir, relativePath) {
  * @param {string} relativePath
  * @param {unknown} nextText
  */
-export async function saveScriptFile(scriptDir, relativePath, nextText) {
+export async function saveScriptFile(scriptDir, relativePath, nextText, { baseMtimeMs, force = false } = {}) {
   if (typeof nextText !== "string") {
     throw new HttpError(400, "Field 'text' must be a string.");
   }
@@ -148,7 +148,15 @@ export async function saveScriptFile(scriptDir, relativePath, nextText) {
     throw new HttpError(400, `Only .c/.h/.js/.dat files can be saved (got: ${extension || "no extension"}).`);
   }
 
-  const { absolute, relative } = await resolveScriptFile(scriptDir, relativePath);
+  const { absolute, relative, stats: current } = await resolveScriptFile(scriptDir, relativePath);
+  // Cegah Save saling menimpa: klien mengirim mtime file saat dibuka. Kalau file di disk sudah
+  // berubah sejak itu (disimpan orang lain / diedit di VuGen asli), tolak kecuali klien memaksa.
+  if (!force && typeof baseMtimeMs === "number" && current.mtimeMs !== baseMtimeMs) {
+    throw Object.assign(
+      new HttpError(409, `${relative} was changed on the server after you opened it (${new Date(current.mtimeMs).toLocaleString("en-GB")}).`),
+      { mtimeMs: current.mtimeMs },
+    );
+  }
   const original = await fs.readFile(absolute);
   const encoding = detectEncoding(original);
 

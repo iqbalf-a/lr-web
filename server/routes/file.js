@@ -1,5 +1,7 @@
 /**
  * `GET /api/file` (read-only) dan `PUT /api/file` (Save atomic + backup).
+ * PUT menerima `baseMtimeMs` (mtime saat file dibuka): bila file di disk sudah berubah, jawab 409
+ * kecuali `force: true`.
  *
  * @typedef {import("../http-utils.js").IncomingMessage} IncomingMessage
  * @typedef {import("../http-utils.js").ServerResponse} ServerResponse
@@ -26,5 +28,6 @@ export async function getFile(_req, res, url) {
 export async function putFile(req, res) {
   const body = await readJsonBody(req);
   const scriptDir = await resolveScriptDir(body?.path);
-  sendJson(res, 200, await saveScriptFile(scriptDir, body?.file, body?.text));
+  const baseMtimeMs = typeof body?.baseMtimeMs === "number" ? body.baseMtimeMs : undefined;
+  sendJson(res, 200, await saveScriptFile(scriptDir, body?.file, body?.text, { baseMtimeMs, force: body?.force === true }));
 }

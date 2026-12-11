@@ -5,13 +5,20 @@
 const STORAGE_KEY = "vugen-web:recent-paths";
 const MAX_RECENT = 8;
 
-function readRecent() {
+/** Path folder script yang terakhir berhasil dibuka (terbaru dulu). */
+export function readRecent() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
     return Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : [];
   } catch {
     return [];
   }
+}
+
+/** Catat path yang berhasil dibuka; dipanggil setelah Open sukses (bukan saat diketik). */
+export function rememberRecent(value) {
+  const next = [value, ...readRecent().filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, MAX_RECENT);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
 /**
@@ -80,12 +87,12 @@ export function createToolbar({
 
   renderDatalist();
 
+  // Riwayat diperbarui openProjectPath setelah folder berhasil dibuka; segarkan saat input difokus.
+  input.addEventListener("focus", renderDatalist);
+
   function submit() {
     const value = input.value.trim();
     if (value === "") return;
-    const next = [value, ...readRecent().filter((item) => item !== value)].slice(0, MAX_RECENT);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    renderDatalist();
     onOpen(value);
   }
 

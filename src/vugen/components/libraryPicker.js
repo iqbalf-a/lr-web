@@ -4,7 +4,8 @@
  * server/projects/store.js); pilihan terakhir diingat per browser, awalnya project default.
  */
 
-import { fetchLibraryChannels, fetchLibraryScripts, fetchProjects } from "../api.js";
+import { fetchLibraryChannels, fetchLibraryScripts } from "../api.js";
+import { loadProjects, selectProject, selectedProject } from "../projects.js";
 import { escapeHtml } from "../../shared/html.js";
 
 /** @type {HTMLElement|null} */
@@ -17,9 +18,8 @@ let currentScripts = [];
 let currentChannels = [];
 /** @type {Array<{name:string,root:string}>} */
 let projects = [];
-const PROJECT_KEY = "lr-web:vugen-project";
 /** @type {string} */
-let currentProject = localStorage.getItem(PROJECT_KEY) ?? "";
+let currentProject = "";
 
 function close() {
   if (panel) panel.hidden = true;
@@ -140,9 +140,8 @@ function projectHeaderHtml() {
 
 async function showChannels() {
   try {
-    const config = await fetchProjects();
-    projects = config.projects;
-    if (!projects.some((p) => p.name === currentProject)) currentProject = config.defaultProject ?? "";
+    projects = (await loadProjects()).projects;
+    currentProject = selectedProject();
   } catch (err) {
     projects = [];
     currentProject = "";
@@ -156,8 +155,7 @@ async function showChannels() {
     onSearch: applyChannelFilter,
   });
   panel.querySelector("#libProject")?.addEventListener("change", (e) => {
-    currentProject = e.target.value;
-    localStorage.setItem(PROJECT_KEY, currentProject);
+    selectProject(e.target.value);
     showChannels();
   });
 

@@ -17,11 +17,13 @@ import {
   resumeRun,
   getRun,
   getRunEvents,
-  fetchProjects,
 } from "./api.js";
+import { breadcrumbFor, loadProjects } from "./projects.js";
+import { escapeHtml } from "../shared/html.js";
+import { createStartPage } from "./components/startPage.js";
 import { createEditor } from "./components/editor.js";
 import { renderFileTree } from "./components/fileTree.js";
-import { createToolbar } from "./components/runToolbar.js";
+import { createToolbar, rememberRecent } from "./components/runToolbar.js";
 import { createStepList } from "./components/stepList.js";
 import { callEndLine, statementStartLine } from "./utils/callRange.js";
 import { stepGroupOf } from "./utils/steps.js";
@@ -40,6 +42,7 @@ import { createRunSettings } from "./components/runSettings.js";
 import { toggleLibraryPicker } from "./components/libraryPicker.js";
 import { showOpeningDialog, completeOpeningDialog, failOpeningDialog } from "./components/openingDialog.js";
 import { isModeActive } from "../shell/session.js";
+import { choose } from "../shared/dialog.js";
 import { initStore } from "./store.js";
 import { extractSymbols } from "./utils/vugenComplete.js";
 import { initPanelResizer } from "./utils/panelResizer.js";
@@ -244,6 +247,29 @@ const projectChip = document.querySelector("#projectChip");
 const projectChipName = document.querySelector("#projectChipName");
 const pathZone = document.querySelector("#pathZone");
 
+// Halaman awal menutupi editor selama belum ada folder script terbuka (lihat subscriber di bawah).
+const startPage = createStartPage(document.querySelector("#startPage"), { onOpen: (path) => {
+  els.scriptPath.value = path;
+  void openProjectPath(path);
+} });
+if (!store.get().project) void startPage.show();
+
+/**
+ * Chip project di toolbar: breadcrumb "project / channel / script" bila folder ada di dalam root
+ * project yang diatur admin, kalau tidak 2 segmen terakhir path. Path lengkap ada di tooltip.
+ */
+function renderProjectChip(scriptPath) {
+  if (!scriptPath || !projectChip || !projectChipName) return;
+  const { project, parts } = breadcrumbFor(scriptPath);
+  const last = parts.length - 1;
+  projectChipName.innerHTML = [
+    ...(project ? [`<span class="text-accent">${escapeHtml(project)}</span>`] : []),
+    ...parts.map((part, i) => `<span class="${i === last ? "font-semibold text-fg" : "text-muted"}">${escapeHtml(part)}</span>`),
+  ].join(`<span class="px-1 text-dim">/</span>`);
+  projectChip.removeAttribute("hidden");
+  projectChip.title = scriptPath;
+}
+
 document.querySelector("#changeProjectBtn")?.addEventListener("click", () => {
   projectChip?.setAttribute("hidden", "");
   pathZone?.classList.remove("hidden");
@@ -266,14 +292,14 @@ store.subscribe((state) => {
   const pp = state.project?.path ?? "";
   if (_prev.projectPath !== pp) {
     _prev.projectPath = pp;
+    renderProjectChip(pp);
     if (state.project) {
-      const name = pp.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? pp;
-      if (projectChipName) projectChipName.textContent = name;
-      if (projectChip) { projectChip.removeAttribute("hidden"); projectChip.title = pp; }
       pathZone?.classList.add("hidden");
+      startPage.hide();
     } else {
       projectChip?.setAttribute("hidden", "");
       pathZone?.classList.remove("hidden");
+      void startPage.show();
     }
   }
 
@@ -367,11 +393,14 @@ async function revealStep(step) {
   await navigateTo(step.file, step.line);
 }
 
-// Placeholder kolom path mengikuti folder root project default yang diatur admin.
-fetchProjects().then(({ projects, defaultProject }) => {
+// Placeholder kolom path mengikuti folder root project default yang diatur admin; chip project
+// digambar ulang karena breadcrumb-nya butuh daftar project.
+loadProjects().then(({ projects, defaultProject }) => {
   const root = projects.find((p) => p.name === defaultProject)?.root;
   if (root) els.scriptPath.placeholder = `${root.replace(/[\\/]+$/, "")}${root.includes("\\") ? "\\" : "/"}…`;
+  renderProjectChip(store.get().project?.path ?? "");
 }).catch(() => {});
+
 
 browseBtn?.addEventListener("click", () => {
   toggleLibraryPicker(browseBtn, (scriptPath) => {
@@ -610,6 +639,7 @@ async function openProjectPath(path) {
   try {
     const project = await openProject(path);
     completeOpeningDialog();
+    rememberRecent(project.path);
     docs.clear();
     searchCache.clear();
     eventSource?.close();
@@ -658,7 +688,7 @@ async function openDoc(path) {
   if (!docs.has(path)) {
     try {
       const file = await readFile(project.path, path);
-      docs.set(path, { text: file.text, saved: file.text });
+      docs.set(path, { text: file.text, saved: file.text, mtimeMs: file.mtimeMs });
     } catch (error) {
       store.set({ health: "error", status: `Failed to open ${path}: ${messageOf(error)}` });
       return;
@@ -727,16 +757,62 @@ async function saveActive() {
   }
 
   try {
-    const result = await saveFile({ path: project.path, file: activePath, text });
-    doc.text = text;
-    doc.saved = text;
+    const result = await persistDoc(activePath, text);
+    if (!result) return;
     store.set({
       health: "ok",
       status: `Saved: ${result.path} · ${result.size} bytes · ${String(result.eol).toUpperCase()} · ${result.encoding}`,
     });
-    renderTabs();
   } catch (error) {
     store.set({ health: "error", status: `Failed to save ${activePath}: ${messageOf(error)}` });
+  }
+}
+
+/**
+ * Simpan satu file yang terbuka. Bila file di server sudah diubah orang lain sejak dibuka (409),
+ * user memilih: timpa, muat ulang dari server (perubahan sendiri dibuang), atau batal.
+ * Mengembalikan hasil Save, atau null bila tidak jadi disimpan.
+ *
+ * @param {string} path
+ * @param {string} text
+ */
+async function persistDoc(path, text) {
+  const { project } = store.get();
+  const doc = docs.get(path);
+  if (!project || !doc) return null;
+  const done = (result) => {
+    doc.text = text;
+    doc.saved = text;
+    doc.mtimeMs = result.mtimeMs;
+    renderTabs();
+    return result;
+  };
+  try {
+    return done(await saveFile({ path: project.path, file: path, text, baseMtimeMs: doc.mtimeMs }));
+  } catch (error) {
+    if (/** @type {any} */ (error).status !== 409) throw error;
+    const choice = await choose({
+      title: "File changed on the server",
+      message: `${messageOf(error)}\n\nSomeone else probably saved it. Overwrite replaces their version with yours; Reload discards your changes and shows theirs. A backup of the replaced file is always kept.`,
+      buttons: [
+        { label: "Cancel", value: "cancel" },
+        { label: "Reload from server", value: "reload" },
+        { label: "Overwrite", value: "overwrite", variant: "danger" },
+      ],
+    });
+    if (choice === "overwrite") return done(await saveFile({ path: project.path, file: path, text, force: true }));
+    if (choice === "reload") {
+      const file = await readFile(project.path, path);
+      doc.text = file.text;
+      doc.saved = file.text;
+      doc.mtimeMs = file.mtimeMs;
+      if (store.get().activePath === path) editor.setDoc(file.text);
+      renderTabs();
+      store.set({ health: "ok", status: `Reloaded ${path} from the server.` });
+    } else {
+      store.set({ status: `Not saved: ${path} changed on the server.` });
+    }
+    return null;
   }
 }
 
@@ -953,8 +1029,8 @@ async function startRunFlow(options) {
     const doc = docs.get(activePath);
     if (doc && editor.getValue() !== doc.saved) {
       try {
-        await saveFile({ path: project.path, file: activePath, text: editor.getValue() });
-        doc.saved = editor.getValue();
+        // Konflik yang dibatalkan / di-reload: jangan jalankan versi yang belum disimpan.
+        if (!(await persistDoc(activePath, editor.getValue()))) return;
       } catch (error) {
         store.set({ health: "error", status: `Save failed before run: ${messageOf(error)}` });
         return;

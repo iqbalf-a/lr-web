@@ -185,14 +185,16 @@ export function chartPanelTable(key) {
 
 // "<nomor run>_<nama scenario>.xlsx": folder RawResults_463 + scenario "Load Test MCM_3" menjadi
 // "463_Load Test MCM_3.xlsx". Nomor run diambil dari angka di akhir nama folder result.
-function exportFileName() {
+export function exportBaseName() {
   const result = state.data?.result;
   const folder = String(result?.resultDir ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop();
   const runNumber = folder.match(/(\d+)$/)?.[1] ?? folder;
   const scenarioName = result?.scenario?.sessionName ?? "";
   const base = [runNumber, scenarioName].filter(Boolean).join("_") || "lra-web-errors";
-  return `${base}.xlsx`.replace(/[\\/:*?"<>|]+/g, "_");
+  return base.replace(/[\\/:*?"<>|]+/g, "_");
 }
+
+const exportFileName = () => `${exportBaseName()}.xlsx`;
 
 // Mengembalikan jumlah sheet yang ditulis; 0 berarti belum ada tabel untuk diekspor, null berarti
 // dibatalkan di dialog konfirmasi.

@@ -17,9 +17,69 @@ const put = (path, body) => api(path, { method: "PUT", headers: { "Content-Type"
 const formatSize = (bytes) => (bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(2)} GB` : `${(bytes / 2 ** 20).toFixed(1)} MB`);
 
 const PAGE_SIZE = 10;
+const ADMIN_TABS = [["profiles", "Profiles"], ["projects", "VuGen projects"], ["caches", "Result caches"], ["server", "Server"]];
+let adminTab = "profiles";
 let overlay = null;
 let cachePage = 0;
 const selected = new Set();
+
+const formatDuration = (sec) => {
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+  return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : `${m}m ${sec % 60}s`;
+};
+
+// Isi tab Server: ringkasan aplikasi, memori/disk, folder data, dan run VuGen yang sedang jalan.
+function statusHtml(status) {
+  const { app, memory, cpu, disk, storage, runs, scriptRoots, projects } = status;
+  const row = (label, value, title = "") => `
+    <div class="flex gap-3 px-3 py-1.5 font-mono text-[11.5px]">
+      <span class="w-36 shrink-0 text-muted">${label}</span>
+      <span class="min-w-0 flex-1 truncate text-fg" title="${escapeHtml(title || String(value))}">${value}</span>
+    </div>`;
+  const group = (title, rows) => `
+    <div class="${CARD} cursor-default">
+      <div class="border-b border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">${title}</div>
+      <div class="py-1">${rows.join("")}</div>
+    </div>`;
+  const usedDisk = disk ? disk.totalBytes - disk.freeBytes : 0;
+  const folder = (label, info) => row(label, `${formatSize(info.bytes)}${info.approx ? "+" : ""} <span class="text-dim">· ${info.files} files · ${escapeHtml(info.path)}</span>`, info.path);
+  const runRows = runs.length
+    ? runs.map((run) => `
+      <div class="flex items-center gap-3 px-3 py-1.5 font-mono text-[11.5px]">
+        <span class="w-20 shrink-0 text-accent">${escapeHtml(run.profile)}</span>
+        <span class="min-w-0 flex-1 truncate" title="${escapeHtml(run.scriptDir)}">${escapeHtml(run.scriptDir.split(/[\\/]/).filter(Boolean).pop() ?? run.scriptDir)}</span>
+        <span class="shrink-0 text-muted">${formatDuration(Math.max(0, Math.round((Date.now() - run.startedAt) / 1000)))}</span>
+        ${run.stopRequested ? `<span class="shrink-0 text-dim">stopping…</span>`
+          : `<button data-stop-run="${escapeHtml(run.runId)}" class="shrink-0 text-[11px] text-muted hover:text-danger cursor-pointer">Stop</button>`}
+      </div>`)
+    : [`<p class="px-3 py-1.5 text-[12px] text-muted">No VuGen runs are running.</p>`];
+  return `<div class="space-y-3">
+    ${group(`Running VuGen runs - ${runs.length}`, runRows)}
+    ${group("Application", [
+      row("Version", escapeHtml(app.version ?? "-")),
+      row("Uptime", `${formatDuration(app.uptimeSec)} <span class="text-dim">· since ${new Date(app.startedAt).toLocaleString("en-GB")}</span>`),
+      row("Listening on", escapeHtml(`${app.host}:${app.port}`)),
+      row("Server", escapeHtml(`${app.hostname} · ${app.platform}`)),
+      row("Node.js", escapeHtml(`${app.node} · pid ${app.pid}`)),
+      row("App folder", escapeHtml(app.cwd)),
+    ])}
+    ${group("Resources", [
+      row("Process memory", `${formatSize(memory.rssBytes)} <span class="text-dim">· heap ${formatSize(memory.heapUsedBytes)}</span>`),
+      row("System memory", `${formatSize(memory.systemTotalBytes - memory.systemFreeBytes)} used of ${formatSize(memory.systemTotalBytes)}`),
+      row("CPU", escapeHtml(`${cpu.count} × ${cpu.model}`)),
+      row("Disk (app drive)", disk ? `${formatSize(disk.freeBytes)} free of ${formatSize(disk.totalBytes)} <span class="text-dim">· ${Math.round((usedDisk / disk.totalBytes) * 100)}% used</span>` : "unknown"),
+    ])}
+    ${group("Data folders", [
+      folder("VuGen cache", storage.vugenCache),
+      folder("Analysis caches", storage.analysisCache),
+      folder("Uploads (temp)", storage.uploads),
+    ])}
+    ${group("VuGen access", [
+      row("Allowed roots", scriptRoots.length ? escapeHtml(scriptRoots.join("; ")) : `<span class="text-danger">any folder (LR_WEB_SCRIPT_ROOTS not set)</span>`, scriptRoots.join("; ")),
+      row("Projects", escapeHtml(`${projects.count} · default ${projects.defaultProject ?? "-"} · from ${projects.source === "file" ? "projects.json" : projects.source === "env" ? ".env" : "nowhere"}`)),
+    ])}
+  </div>`;
+}
 
 // `prefetched` dipakai ganti halaman supaya tidak membaca ulang semua metadata cache dari server.
 async function render(admin, done, prefetched) {
@@ -40,12 +100,18 @@ async function render(admin, done, prefetched) {
 
   overlay.innerHTML = `
     <div class="min-h-full flex items-center justify-center p-4">
-      <div class="w-full max-w-120">
+      <div class="w-full ${admin ? "max-w-180" : "max-w-120"}">
         <div class="mb-6 text-center">
           <div class="text-[22px] font-bold tracking-tight">LR Web</div>
-          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin - profiles, VuGen projects, caches" : "Select a profile"}</div>
+          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin" : "Select a profile"}</div>
         </div>
         ${admin ? `
+          <div role="tablist" aria-label="Admin sections" class="mb-4 flex border-b border-line">${ADMIN_TABS.map(([key, label]) => `
+            <button type="button" role="tab" data-tab="${key}" aria-selected="${key === adminTab}"
+              class="-mb-px cursor-pointer border-b-2 px-3 py-2 text-[12px] font-medium ${key === adminTab ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg-soft"}">
+              ${label}<span class="ml-1.5 font-mono text-[10.5px] text-dim">${{ profiles: profiles.length, projects: projectConfig.projects.length, caches: caches.length }[key] ?? ""}</span>
+            </button>`).join("")}</div>
+          <div data-tab-panel="profiles" ${adminTab === "profiles" ? "" : "hidden"}>
           <div class="mb-4 space-y-1.5">${profiles.map((p) => `
             <div class="flex items-center justify-between ${CARD} px-3 py-1.5 cursor-default">
               <span class="text-[12.5px] font-mono">${escapeHtml(p)}</span>
@@ -55,9 +121,11 @@ async function render(admin, done, prefetched) {
             <input data-new placeholder="new profile name" spellcheck="false" class="${INPUT}">
             <button data-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Add</button>
           </div>
-          <div class="mt-6 border-t border-line pt-4">
+          <p class="mt-1.5 text-[11px] text-dim">Profiles are labels for whose runs and result caches are whose; there are no passwords.</p>
+          </div>
+          <div data-tab-panel="projects" ${adminTab === "projects" ? "" : "hidden"}>
             <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
-              <span>VuGen projects - ${projectConfig.projects.length}</span>
+              <span>VuGen projects</span>
               <span>${projectConfig.source === "file"
                 ? `<button data-proj-reset class="uppercase hover:text-danger cursor-pointer" title="Delete projects.json and use VUGEN_PROJECTS from .env">Reset to .env</button>`
                 : projectConfig.source === "env" ? "from .env" : ""}</span>
@@ -77,11 +145,11 @@ async function render(admin, done, prefetched) {
               <input data-proj-root placeholder="root folder, e.g. C:/document/script" spellcheck="false" class="${INPUT} font-mono">
               <button data-proj-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Add</button>
             </div>
-            <p class="mt-1.5 text-[11px] text-dim">The root folder holds channel folders, each with script folders. The default project opens first in Browse.</p>
+            <p class="mt-1.5 text-[11px] text-dim">The root folder holds channel folders, each with script folders. The default project opens first in Browse and on the VuGen start page.</p>
           </div>
-          <div class="mt-6 border-t border-line pt-4">
+          <div data-tab-panel="caches" ${adminTab === "caches" ? "" : "hidden"}>
             <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
-              <span>Cache result - ${caches.length} item, ${formatSize(totalBytes)}</span>
+              <span>Analysis result caches - ${caches.length} item, ${formatSize(totalBytes)}</span>
               ${caches.length ? `<span class="flex gap-3">
                 <button data-del-sel class="uppercase hover:text-danger cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:text-inherit"></button>
                 <button data-del-all class="uppercase hover:text-danger cursor-pointer">Delete all</button>
@@ -97,14 +165,21 @@ async function render(admin, done, prefetched) {
                   <div class="truncate" title="${escapeHtml(c.label)}">${escapeHtml(c.label) || c.key}</div>
                   <div class="text-muted">${escapeHtml(c.owners.join(", ") || "(no owner)")} - ${formatSize(c.bytes)} - ${new Date(c.modified).toLocaleString("en-GB")}</div>
                 </div>
-                <button data-open-cache="${c.key}" class="shrink-0 text-[11px] text-accent hover:underline cursor-pointer">Buka</button>
+                <button data-open-cache="${c.key}" class="shrink-0 text-[11px] text-accent hover:underline cursor-pointer">Open</button>
                 <button data-del-cache="${c.key}" class="shrink-0 text-[11px] text-muted hover:text-danger cursor-pointer">Delete</button>
               </div>`).join("") || `<p class="text-center text-[12px] text-muted">No caches.</p>`}</div>
             ${pages > 1 ? `<div class="mt-2 flex items-center justify-center gap-3 text-[11px] text-muted font-mono">
-              <button data-page="-1" ${cachePage === 0 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">&lt; Sebelumnya</button>
-              <span>Hal ${cachePage + 1} / ${pages}</span>
-              <button data-page="1" ${cachePage === pages - 1 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">Berikutnya &gt;</button>
+              <button data-page="-1" ${cachePage === 0 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">&lt; Previous</button>
+              <span>Page ${cachePage + 1} / ${pages}</span>
+              <button data-page="1" ${cachePage === pages - 1 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">Next &gt;</button>
             </div>` : ""}
+          </div>
+          <div data-tab-panel="server" ${adminTab === "server" ? "" : "hidden"}>
+            <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
+              <span>Server status</span>
+              <button data-status-refresh class="uppercase hover:text-fg cursor-pointer">Refresh</button>
+            </div>
+            <div data-status class="text-[12px] text-muted">Loading…</div>
           </div>
           <div class="mt-5 text-center"><button data-back class="text-[11px] text-muted hover:text-fg cursor-pointer font-mono">Continue as a regular user</button></div>
         ` : `
@@ -188,6 +263,35 @@ async function render(admin, done, prefetched) {
   on("[data-del-all]", "click", async () => {
     if (confirm(`Delete all ${caches.length} caches (${formatSize(totalBytes)})? Every user will have to upload or load their results again.`)) await deleteCaches(caches.map((c) => c.key));
   });
+
+  // Tab admin: cukup sembunyikan/tampilkan panel, isi tab lain tidak perlu dimuat ulang.
+  const showTab = (key) => {
+    adminTab = key;
+    overlay.querySelectorAll("[data-tab]").forEach((tab) => {
+      const active = tab.dataset.tab === key;
+      tab.setAttribute("aria-selected", String(active));
+      tab.classList.toggle("border-accent", active);
+      tab.classList.toggle("text-fg", active);
+      tab.classList.toggle("border-transparent", !active);
+      tab.classList.toggle("text-muted", !active);
+    });
+    overlay.querySelectorAll("[data-tab-panel]").forEach((panel) => { panel.hidden = panel.dataset.tabPanel !== key; });
+    if (key === "server") void loadStatus();
+  };
+  overlay.querySelectorAll("[data-tab]").forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
+
+  const loadStatus = guard(async () => {
+    const box = overlay.querySelector("[data-status]");
+    if (!box) return;
+    box.innerHTML = statusHtml(await api("/api/admin/status"));
+    box.querySelectorAll("[data-stop-run]").forEach((btn) => btn.addEventListener("click", guard(async () => {
+      if (!confirm(`Stop run ${btn.dataset.stopRun}?`)) return;
+      await api(`/api/admin/runs/${encodeURIComponent(btn.dataset.stopRun)}/stop`, { method: "POST" });
+      await loadStatus();
+    })));
+  });
+  on("[data-status-refresh]", "click", loadStatus);
+  if (admin && adminTab === "server") void loadStatus();
 
   // Project VuGen: setiap perubahan menyimpan seluruh daftar ke projects.json lewat PUT.
   const saveProjects = async (projects, defaultProject) => {

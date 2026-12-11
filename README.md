@@ -66,6 +66,9 @@ Semua folder data (`.cache/`, `.loadrunner-cache/`, `.loadrunner-uploads/`, `pro
 Satu project = nama + folder root. Struktur folder root: `<root>/<channel>/<folder script>`, mis.
 `C:/document/script/KOPRA/BP_Transfer`. Tombol **Browse** di VuGen menampilkan pilihan project,
 channel, lalu script; project default dibuka duluan dan kolom path memakai root-nya sebagai contoh.
+Selama belum ada script terbuka, VuGen menampilkan halaman awal: script yang terakhir dibuka di
+browser itu dan isi project terpilih. Script yang terbuka tampil sebagai breadcrumb
+`kopra / KOPRA / BP_Transfer` di toolbar.
 
 - Awal: dari `.env` (`VUGEN_PROJECTS`, `VUGEN_DEFAULT_PROJECT`).
 - Admin (layar profile, ketik `admin`) bisa menambah/menghapus project dan memilih default di bagian
@@ -73,6 +76,16 @@ channel, lalu script; project default dibuka duluan dan kolom path memakai root-
   **Reset to .env** menghapus file itu.
 - Project dari admin harus berada di dalam `LR_WEB_SCRIPT_ROOTS` atau root `VUGEN_PROJECTS` (bila
   diisi): admin hanya label, jadi tidak boleh memperluas folder yang diizinkan operator server.
+
+### Fitur bersama
+
+- **Save tidak saling menimpa.** Bila file sudah disimpan orang lain sejak dibuka, Save menampilkan
+  pilihan *Overwrite* / *Reload from server* / *Cancel*. File yang ditimpa selalu dibackup ke `.cache`.
+- **Panel admin** (layar profile, ketik `admin`) dibagi tab: *Profiles*, *VuGen projects*,
+  *Result caches*, dan *Server* (versi, uptime, memori, disk, ukuran folder data, run VuGen yang
+  sedang berjalan beserta tombol Stop).
+- **Analysis → Export Report**: satu file `.html` berisi ringkasan, semua grafik (PNG tertanam), dan
+  semua tabel dengan filter yang sedang aktif. Bisa dibuka tanpa internet atau dicetak ke PDF.
 
 ## Deploy ke server Windows tanpa internet
 

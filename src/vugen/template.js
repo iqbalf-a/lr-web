@@ -205,7 +205,9 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
         <div id="resizerLeft" class="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-accent/25 transition-colors" aria-hidden="true"></div>
 
         <!-- Tengah: Editor (tab per file) -->
-        <section id="panelCenter" class="flex min-h-0 min-w-[180px] flex-1 flex-col bg-page">
+        <section id="panelCenter" class="relative flex min-h-0 min-w-[180px] flex-1 flex-col bg-page">
+          <!-- Halaman awal: tampil selama belum ada folder script yang dibuka -->
+          <div id="startPage" hidden class="absolute inset-0 z-10 bg-page"></div>
           <div id="tabBar" class="flex h-9 shrink-0 items-center gap-1 border-b border-line bg-surface px-2"></div>
           <div id="paramBar" class="hidden shrink-0 border-b border-line bg-sunken px-3 py-1.5"></div>
           <div id="editor" class="min-h-0 flex-1 overflow-hidden">

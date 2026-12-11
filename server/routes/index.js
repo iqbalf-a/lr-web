@@ -29,6 +29,7 @@ import {
   handleAdminCachesGet, handleAdminCacheGet, handleAdminCacheDelete,
 } from "./session.js";
 import { handleAnalysisRoute } from "./analysis.js";
+import { handleAdminRunStop, handleAdminStatus } from "./admin.js";
 import { handleLoadRoute, handleProgressRoute, handleUploadRoute } from "./upload.js";
 
 /** Path yang tidak membutuhkan session aktif */
@@ -80,6 +81,8 @@ const routes = [
   { methods: ["GET"], path: "/run/:id/step/:seq/body", handler: handleRunStepBody },
 
   // ── Analysis (asal: lra-web) ───────────────────────────────────────────────
+  { methods: ["GET"], path: "/admin/status", handler: handleAdminStatus },
+  { methods: ["POST"], path: "/admin/runs/:id/stop", handler: handleAdminRunStop },
   { methods: ["GET"], path: "/admin/caches", handler: handleAdminCachesGet },
   { methods: ["GET"], path: "/admin/caches/:key", handler: handleAdminCacheGet },
   { methods: ["DELETE"], path: "/admin/caches/:key", handler: handleAdminCacheDelete },

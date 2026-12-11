@@ -3,6 +3,9 @@ import { state, graphByType, resolveSelection, rowsByMeasurement } from "./state
 import { composeChartImage } from "./chart-snapshot.js";
 
 const chartInstances = new WeakMap();
+
+/** Instance Chart.js yang digambar di canvas ini (null bila belum ada). */
+export const chartFor = (canvas) => chartInstances.get(canvas) ?? null;
 export const chartSelectors = new Map();
 const searchQueries = new Map();
 const seriesSearch = new Map();

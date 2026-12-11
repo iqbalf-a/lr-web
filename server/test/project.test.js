@@ -122,6 +122,19 @@ describe("saveScriptFile", () => {
     expect(backups.length).toBeGreaterThan(0);
   });
 
+  it("menolak Save bila file berubah sejak dibuka (409), kecuali force", async () => {
+    const opened = await readScriptFile(scriptDir, "Action.c");
+    // Orang lain menyimpan duluan.
+    const other = await saveScriptFile(scriptDir, "Action.c", "Action()\n{\n    return 7;\n}\n", { baseMtimeMs: opened.mtimeMs });
+    expect(other.mtimeMs).not.toBe(opened.mtimeMs);
+    await expect(saveScriptFile(scriptDir, "Action.c", "Action()\n{\n    return 8;\n}\n", { baseMtimeMs: opened.mtimeMs }))
+      .rejects.toMatchObject({ status: 409 });
+    expect((await readScriptFile(scriptDir, "Action.c")).text).toContain("return 7;");
+
+    await saveScriptFile(scriptDir, "Action.c", "Action()\n{\n    return 8;\n}\n", { baseMtimeMs: opened.mtimeMs, force: true });
+    expect((await readScriptFile(scriptDir, "Action.c")).text).toContain("return 8;");
+  });
+
   it("menolak ekstensi selain .c/.h/.dat", async () => {
     await expect(saveScriptFile(scriptDir, "data/users.prm", "x")).rejects.toBeInstanceOf(HttpError);
   });

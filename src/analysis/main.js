@@ -17,6 +17,7 @@ import {
   configureChartSelector,
   onSeriesSearchChange,
   chartSelectors,
+  chartFor,
 } from "./charts.js";
 import {
   renderTransactionModalContent,
@@ -29,6 +30,8 @@ import { refreshLgHealthRows } from "./lgmonitor.js";
 import { refreshErrors, resetErrorFilter } from "./errors.js";
 import { newProgressToken, startLoadingOverlay, finishLoadingOverlay, setProgress } from "./progress.js";
 import { exportTablesToXlsx } from "./export.js";
+import { buildHtmlReport } from "./report.js";
+import { composeChartImage } from "./chart-snapshot.js";
 import {
   PAGES,
   DEFAULT_PAGE,
@@ -59,6 +62,7 @@ const els = {
   uploadBtn: document.getElementById("uploadBtn"),
   zipInput: document.getElementById("zipInput"),
   exportXlsxBtn: document.getElementById("exportXlsxBtn"),
+  exportHtmlBtn: document.getElementById("exportHtmlBtn"),
   applyTpsGranularityBtn: document.getElementById("applyTpsGranularityBtn"),
   resetTpsGranularityBtn: document.getElementById("resetTpsGranularityBtn"),
   applyTimeBtn: document.getElementById("applyTimeBtn"),
@@ -573,6 +577,8 @@ async function loadResult(file, cacheKey) {
     setStatus(`${els.status.textContent} | Loaded in ${((Date.now() - startedAt) / 1000).toFixed(2)}s`);
     els.exportXlsxBtn.disabled = false;
     els.exportXlsxBtn.title = "All panel tables in one .xlsx file, one sheet per panel";
+    els.exportHtmlBtn.disabled = false;
+    els.exportHtmlBtn.title = "One .html file with every chart and table, for sharing or printing to PDF";
   } catch (error) {
     setStatus(error.message, true);
   } finally {
@@ -685,6 +691,54 @@ els.exportXlsxBtn.addEventListener("click", () => {
   const sheetCount = exportTablesToXlsx();
   if (!sheetCount) return;
   setStatus(`Exported ${sheetCount} tables to XLSX`);
+});
+// Laporan HTML: setiap halaman dashboard digambar sekali di outlet (pakai filter yang aktif), grafiknya
+// diambil sebagai PNG, lalu halaman yang sedang dibuka dikembalikan.
+async function captureAllCharts(onProgress) {
+  const outlet = document.getElementById("page-outlet");
+  const charts = [];
+  const keys = Object.keys(PAGES);
+  closeExpandedPanel();
+  try {
+    for (const [index, key] of keys.entries()) {
+      const pageLabel = document.querySelector(`.sidebar-nav a[data-page="${key}"]`)?.textContent.trim() || key;
+      onProgress(index, keys.length, pageLabel);
+      outlet.innerHTML = PAGES[key].template();
+      await PAGES[key].init(pageContext());
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      for (const panel of outlet.querySelectorAll(".chart-panel")) {
+        const chart = chartFor(panel.querySelector("canvas"));
+        if (!chart?.data.datasets.some((dataset) => dataset.data?.length)) continue;
+        charts.push({ page: key, pageLabel, blob: await composeChartImage(panel, chart) });
+      }
+    }
+  } finally {
+    navigate();
+  }
+  return charts;
+}
+
+els.exportHtmlBtn.addEventListener("click", async () => {
+  if (!state.data) return;
+  if (!window.confirm("Build a report with every chart and table?\n\nEach dashboard page is drawn once with the current filters, so this takes a few seconds.")) return;
+  els.exportHtmlBtn.disabled = true;
+  try {
+    const charts = await captureAllCharts((done, total, label) => setStatus(`Building report ${done + 1}/${total}: ${label}...`));
+    const report = await buildHtmlReport({ charts });
+    const url = URL.createObjectURL(new Blob([report.html], { type: "text/html" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = report.fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`Exported report ${report.fileName}: ${report.chartCount} charts, ${report.tableCount} tables`);
+  } catch (error) {
+    setStatus(`Report failed: ${error.message}`, true);
+  } finally {
+    els.exportHtmlBtn.disabled = false;
+  }
 });
 els.applyTpsGranularityBtn.addEventListener("click", applyTpsGranularity);
 els.resetTpsGranularityBtn.addEventListener("click", resetTpsGranularity);

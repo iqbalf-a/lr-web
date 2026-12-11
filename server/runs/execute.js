@@ -213,7 +213,10 @@ export async function startRun({ scriptDir, options = {}, profile = "_" }) {
   });
 
   /** @type {RunHandle} */
-  const handle = { runId, child, events, history, done, warnings: compileResult.warnings, stopRequested: false };
+  const handle = {
+    runId, child, events, history, done, warnings: compileResult.warnings, stopRequested: false,
+    profile, scriptDir: dir, startedAt: Date.now(),
+  };
   registerRun(handle);
   return handle;
 }

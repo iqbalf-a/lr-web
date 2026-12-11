@@ -22,7 +22,8 @@ export async function requestJson(path, init = {}) {
   }
 
   if (!res.ok) {
-    throw new Error(data?.error ?? `Request failed (HTTP ${res.status}).`);
+    // `status` ikut dibawa supaya pemanggil bisa membedakan, mis. 409 = konflik Save.
+    throw Object.assign(new Error(data?.error ?? `Request failed (HTTP ${res.status}).`), { status: res.status });
   }
   return data;
 }
@@ -61,13 +62,16 @@ export function readFile(scriptPath, file) {
 }
 
 /**
- * @param {{ path: string, file: string, text: string }} payload
+ * `baseMtimeMs` = mtime file saat dibuka; server menjawab 409 bila file sudah diubah orang lain
+ * sejak itu. `force: true` tetap menimpa.
+ *
+ * @param {{ path: string, file: string, text: string, baseMtimeMs?: number, force?: boolean }} payload
  */
-export function saveFile({ path, file, text }) {
+export function saveFile({ path, file, text, baseMtimeMs, force }) {
   return requestJson("/api/file", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path, file, text }),
+    body: JSON.stringify({ path, file, text, baseMtimeMs, force }),
   });
 }
 
