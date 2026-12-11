@@ -77,6 +77,6 @@ export function run(input, options = {}) {
 
   const log = changed > 0
     ? [`Web request dibungkus: ${changed}`, `Seq var: ${seqVar}`]
-    : ["Tidak ada web request yang ditemukan."];
+    : ["No web requests found."];
   return { output: result.join("\n"), log };
 }

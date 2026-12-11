@@ -83,6 +83,7 @@ function zipStore(files) {
 function escapeXml(value) {
   return String(value)
     // Karakter kontrol selain tab/newline membuat file XML tidak valid dan Excel menolak membukanya.
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

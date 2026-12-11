@@ -60,10 +60,4 @@ export function fmtMs(seconds) {
   return `${(seconds * 1000).toFixed(1)} ms`;
 }
 
-export function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+export { escapeHtml } from "../shared/html.js";

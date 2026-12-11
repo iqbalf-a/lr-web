@@ -5,7 +5,7 @@
  * Data dari src/data/toolbox/*.json (bersumber dari OpenText VuGen Function Reference).
  */
 
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { highlightC } from "../utils/cHighlight.js";
 import { collectFunctions, filterFunctions, groupByCategory, markMatch } from "../utils/toolbox.js";
 import { copyText } from "../utils/clipboard.js";

@@ -24,7 +24,7 @@ function clampPercent(value) {
 export function startProgress(token) {
   if (!token) return NULL_REPORTER;
   prune();
-  const report = { percent: 0, label: "Menyiapkan...", done: false, error: "", updatedAt: Date.now() };
+  const report = { percent: 0, label: "Preparing...", done: false, error: "", updatedAt: Date.now() };
   REPORTS.set(token, report);
 
   let from = 0;
@@ -46,7 +46,7 @@ export function startProgress(token) {
       update(from + (to - from) * Math.max(0, Math.min(1, fraction)));
     },
     done() {
-      update(100, "Selesai");
+      update(100, "Done");
       report.done = true;
       // Disimpan sebentar supaya polling terakhir frontend masih dapat status selesai.
       setTimeout(() => REPORTS.delete(token), 5_000).unref?.();

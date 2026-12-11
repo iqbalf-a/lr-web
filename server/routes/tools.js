@@ -29,16 +29,16 @@ export async function handleToolsPost(req, res) {
   const { tool, input, options } = body;
 
   if (!tool || typeof tool !== "string") {
-    sendError(res, 400, "Field 'tool' wajib diisi.");
+    sendError(res, 400, "Field 'tool' is required.");
     return;
   }
   const fn = TOOLS[tool];
   if (!fn) {
-    sendError(res, 400, `Tool tidak dikenal: ${tool}. Tersedia: ${Object.keys(TOOLS).join(", ")}`);
+    sendError(res, 400, `Unknown tool: ${tool}. Available: ${Object.keys(TOOLS).join(", ")}`);
     return;
   }
   if (typeof input !== "string") {
-    sendError(res, 400, "Field 'input' harus berupa string.");
+    sendError(res, 400, "Field 'input' must be a string.");
     return;
   }
 

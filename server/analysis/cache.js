@@ -75,8 +75,8 @@ function describeLockError(error, databasePath) {
   const message = error instanceof Error ? error.message : String(error);
   if (!/being used by another process|already open/i.test(message)) return error;
   return new Error(
-    `File cache ${path.basename(databasePath)} sedang dipegang proses Node lain. `
-    + "Pastikan hanya satu dev server yang jalan, lalu ulangi. "
+    `Cache file ${path.basename(databasePath)} is locked by another Node process. `
+    + "Make sure only one server is running, then try again. "
     + `Detail: ${message}`,
   );
 }
@@ -173,7 +173,7 @@ const collectStrings = (value) => (typeof value === "string" ? [value]
 
 // Semua teks result (nama skenario, script/BP, transaksi, monitor, path/label) dipindai.
 function assertKopra(result) {
-  if (!collectStrings(result).some((text) => KOPRA_KEYWORDS.test(text))) throw new Error("Tools ini hanya support untuk Kopra.");
+  if (!collectStrings(result).some((text) => KOPRA_KEYWORDS.test(text))) throw new Error("This tool only supports Kopra results.");
 }
 
 export async function openLoadRunnerCache(resultDir, options = {}) {
@@ -198,7 +198,7 @@ export async function openLoadRunnerCache(resultDir, options = {}) {
   }
 
   // Reuse the established metadata parser, but avoid retaining every graph point in JS.
-  progress.phase("Membaca sum_data...", 3, 55);
+  progress.phase("Reading sum_data...", 3, 55);
   const parsed = await loadLoadRunnerResult(resolvedResultDir, {
     includeRows: false,
     includeStats: false,
@@ -216,7 +216,7 @@ export async function openLoadRunnerCache(resultDir, options = {}) {
       graph_type VARCHAR, measurement_id INTEGER, elapsed_seconds DOUBLE,
       value DOUBLE, sample_count DOUBLE, min_value DOUBLE, max_value DOUBLE, stddev DOUBLE
     )`);
-    progress.phase("Ingest ke DuckDB...", 55, 92);
+    progress.phase("Ingesting into DuckDB...", 55, 92);
     const ingestGraphs = parsed.graphs.filter(dashboardGraph);
     const graphSizes = await Promise.all(ingestGraphs.map((graph) => fileSize(graph.dataFile)));
     const totalBytes = graphSizes.reduce((sum, size) => sum + size, 0) || 1;
@@ -230,7 +230,7 @@ export async function openLoadRunnerCache(resultDir, options = {}) {
     }
     progress.phase("Membuat index...", 92, 98);
     await connection.run("CREATE INDEX rows_lookup ON rows(graph_type, measurement_id, elapsed_seconds)");
-    progress.phase("Menyimpan metadata cache...", 98, 100);
+    progress.phase("Saving cache metadata...", 98, 100);
     const metadata = { key, owners: [profile], label: options.label, fingerprint: currentFingerprint, result, rowCount };
     await writeFile(metadataPath, JSON.stringify(metadata), "utf8");
     return metadata;

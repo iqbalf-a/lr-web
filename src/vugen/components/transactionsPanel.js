@@ -6,7 +6,7 @@
  */
 
 import { getState, subscribe } from "../store.js";
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 
 /** @type {HTMLElement|null} */
 let root = null;

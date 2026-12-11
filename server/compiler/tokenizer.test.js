@@ -45,7 +45,7 @@ describe("tokenizer: string literal & escape", () => {
     const { tokens, warnings } = tokenize('"tidak ditutup');
 
     expect(warnings).toHaveLength(1);
-    expect(warnings[0].message).toMatch(/tidak ditutup/i);
+    expect(warnings[0].message).toMatch(/unclosed/i);
     expect(tokens[0].value).toBe("tidak ditutup");
   });
 

@@ -8,7 +8,9 @@ function loadWidths() {
   try {
     const v = JSON.parse(localStorage.getItem(LS_KEY));
     if (v?.left > 0 && v?.right > 0) return v;
-  } catch {}
+  } catch {
+    // Nilai tersimpan rusak: pakai layout default.
+  }
   return null;
 }
 

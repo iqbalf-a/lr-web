@@ -125,9 +125,9 @@ function clockOf(timestamp) {
 // satu angka, sejajar dengan kolom hitungan di sebelahnya — sementara rentang dan jumlah iterasi
 // lengkapnya disimpan di tooltip.
 function iterationCell(row) {
-  if (!row.firstIteration) return { text: "-", title: "Di luar iterasi vuser (pesan Controller)" };
+  if (!row.firstIteration) return { text: "-", title: "Outside a vuser iteration (Controller message)" };
   const title = row.firstIteration === row.lastIteration
-    ? "Hanya di iterasi ini"
+    ? "Only in this iteration"
     : `Iterasi ${fmtNumber(row.firstIteration)} sampai ${fmtNumber(row.lastIteration)}, ${fmtNumber(row.iterations)} iterasi berbeda`;
   return { text: fmtNumber(row.firstIteration), title };
 }
@@ -150,7 +150,7 @@ const COPY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 // pesan error. Tombolnya muncul saat sel di-hover supaya tabel tetap bersih saat dibaca.
 function copyable(content, value) {
   if (!value) return content;
-  return `${content}<button type="button" class="copy-btn" data-copy="${escapeHtml(value)}" title="Salin">${COPY_ICON}</button>`;
+  return `${content}<button type="button" class="copy-btn" data-copy="${escapeHtml(value)}" title="Copy">${COPY_ICON}</button>`;
 }
 
 function cell(content, cls = "text-right whitespace-nowrap", title = "") {
@@ -159,7 +159,7 @@ function cell(content, cls = "text-right whitespace-nowrap", title = "") {
 
 function renderRows(rows) {
   if (!rows.length) {
-    return `<tr><td colspan="10" class="px-3.5 py-3 text-left muted">Tidak ada error untuk filter ini.</td></tr>`;
+    return `<tr><td colspan="10" class="px-3.5 py-3 text-left muted">No errors for this filter.</td></tr>`;
   }
   return rows.map((row) => `
     <tr class="hover:bg-surface align-top">
@@ -184,7 +184,7 @@ export function renderErrors() {
   const filter = state.errorFilter;
 
   if (data.error || !data.available) {
-    setInfo(data.error ?? `SqliteDb.db tidak ditemukan. Dicari di: ${data.searched.join(" ; ")}`, true);
+    setInfo(data.error ?? `SqliteDb.db not found. Searched: ${data.searched.join(" ; ")}`, true);
     renderOptions(els.script, [], () => [], "");
     renderOptions(els.code, [], () => [], "");
     els.rowsLabel.textContent = "";
@@ -199,8 +199,8 @@ export function renderErrors() {
 
   const { totals } = data;
   setInfo(totals.errors
-    ? `${fmtNumber(totals.errors)} errors · ${totals.messages} pesan unik · ${totals.scripts} script · ${totals.vusers} vuser · ${formatHms(totals.firstSeconds)} - ${formatHms(totals.lastSeconds)} | ${data.dbPath}`
-    : `Tidak ada error untuk filter ini. | ${data.dbPath}`);
+    ? `${fmtNumber(totals.errors)} errors · ${totals.messages} unique messages · ${totals.scripts} script · ${totals.vusers} vuser · ${formatHms(totals.firstSeconds)} - ${formatHms(totals.lastSeconds)} | ${data.dbPath}`
+    : `No errors for this filter. | ${data.dbPath}`);
   els.rowsLabel.textContent = data.rowsTotal > data.rows.length
     ? `(top ${data.rows.length} of ${data.rowsTotal} by count)`
     : `(${data.rowsTotal} rows)`;
@@ -215,13 +215,13 @@ export function renderErrors() {
 
 async function applyErrorFilter() {
   if (!state.data && !state.errorDbPath) {
-    setInfo("Isi path SqliteDb.db lalu klik Load Errors, atau load result untuk mencarinya otomatis.", true);
+    setInfo("Enter the SqliteDb.db path and click Load Errors, or load a result to find it automatically.", true);
     return;
   }
   const start = els.start.value.trim() ? parseHms(els.start.value) : null;
   const end = els.end.value.trim() ? parseHms(els.end.value) : null;
   if (Number.isNaN(start) || Number.isNaN(end) || (start !== null && end !== null && end < start)) {
-    setInfo("Range waktu tidak valid. Pakai HH:MM:SS, atau kosongkan untuk semua.", true);
+    setInfo("Invalid time range. Use HH:MM:SS, or leave it empty for the whole run.", true);
     return;
   }
   state.errorFilter = {
@@ -237,7 +237,7 @@ async function applyErrorFilter() {
   setInfo("Loading errors...");
   try {
     await refreshErrors(progressToken);
-    setProgress(100, "Selesai");
+    setProgress(100, "Done");
     renderErrors();
   } finally {
     finishLoadingOverlay();
@@ -251,7 +251,7 @@ async function loadErrorDatabase() {
   els.dbPath.value = state.errorDbPath;
   resetErrorFilter();
   if (!state.data && !state.errorDbPath) {
-    setInfo("Isi path SqliteDb.db lalu klik Load Errors, atau load result untuk mencarinya otomatis.", true);
+    setInfo("Enter the SqliteDb.db path and click Load Errors, or load a result to find it automatically.", true);
     return;
   }
   els.loadBtn.disabled = true;
@@ -262,7 +262,7 @@ async function loadErrorDatabase() {
     await refreshErrors(progressToken);
     // Query errors sering selesai sebelum polling progres sempat jalan, jadi bar ditutup di 100%
     // supaya tidak terlihat berhenti di tengah.
-    setProgress(100, "Selesai");
+    setProgress(100, "Done");
     renderErrors();
   } finally {
     finishLoadingOverlay();

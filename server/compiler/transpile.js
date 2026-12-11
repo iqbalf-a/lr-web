@@ -201,7 +201,7 @@ function unsupportedCall(label, node) {
 function lvalueToJs(node, context) {
   if (node.type === "Identifier") {
     if (!isDeclared(context, node.name)) {
-      warn(context, node, `Variabel "${node.name}" tidak dideklarasikan; assignment dipertahankan apa adanya.`);
+      warn(context, node, `Variable "${node.name}" is not declared; the assignment is kept as is.`);
     }
     return jsName(node.name);
   }
@@ -217,7 +217,7 @@ function lvalueToJs(node, context) {
 function callToJs(node, context) {
   const name = node.callee?.type === "Identifier" ? node.callee.name : null;
   if (!name) {
-    warn(context, node, `Pemanggilan ${node.raw ?? "ekspresi"} belum didukung; dipanggil sebagai unsupported.`);
+    warn(context, node, `Call ${node.raw ?? "expression"} is not supported yet; called as unsupported.`);
     return unsupportedCall(node.raw ?? "ekspresi", node);
   }
 
@@ -234,7 +234,7 @@ function callToJs(node, context) {
       if (name === "strcpy") return `(${target} = String(${rest[0]}))`;
       return `(${target} = await __vu.sprintf(${rest.join(", ")}))`;
     }
-    warn(context, node, `Fungsi "${name}" dengan tujuan selain variabel sederhana belum didukung; dipanggil sebagai unsupported.`);
+    warn(context, node, `Function "${name}" with a target other than a simple variable is not supported yet; called as unsupported.`);
     return unsupportedCall(name, node);
   }
 
@@ -245,7 +245,7 @@ function callToJs(node, context) {
     return `await ${functionIdentifier(name)}(${args.map((argument) => expressionToJs(argument, context)).join(", ")})`;
   }
 
-  warn(context, node, `Fungsi "${name}" belum didukung; dipanggil sebagai unsupported.`);
+  warn(context, node, `Function "${name}" is not supported yet; called as unsupported.`);
   return unsupportedCall(name, node);
 }
 
@@ -269,7 +269,7 @@ function expressionToJs(node, context) {
       if (Object.hasOwn(MACRO_VALUES, node.name)) return MACRO_VALUES[node.name];
       if (context.userMacros?.has(node.name)) return context.userMacros.get(node.name);
       if (isDeclared(context, node.name)) return jsName(node.name);
-      warn(context, node, `Identifier "${node.name}" tidak dikenal; dianggap undefined.`);
+      warn(context, node, `Unknown identifier "${node.name}"; treated as undefined.`);
       return "undefined";
     }
 
@@ -287,7 +287,7 @@ function expressionToJs(node, context) {
     case "UnaryExpression": {
       if (["-", "+", "!", "~"].includes(node.operator)) return `(${node.operator}${expressionToJs(node.argument, context)})`;
       // `&x` / `*p`: tidak ada pointer di JS; operand dipakai apa adanya.
-      warn(context, node, `Operator unary "${node.operator}" (pointer) belum didukung; operand dipakai apa adanya.`);
+      warn(context, node, `Unary operator "${node.operator}" (pointer) is not supported yet; the operand is used as is.`);
       return expressionToJs(node.argument, context);
     }
 
@@ -317,7 +317,7 @@ function expressionToJs(node, context) {
       break;
   }
 
-  warn(context, node, `Ekspresi ${node.type} belum didukung; dilewati.`);
+  warn(context, node, `Expression ${node.type} is not supported yet; skipped.`);
   return unsupportedCall(node.raw ?? node.type, node);
 }
 
@@ -446,7 +446,7 @@ function statementToJs(node, context) {
 
   // Label (goto), struct/typedef, dan statement C lain yang di luar subset.
   const rawValue = node.raw ?? node.type;
-  warn(context, node, `Statement ${node.type === "Unsupported" ? "" : `${node.type} `}belum didukung: ${String(rawValue).replace(/\s+/g, " ").slice(0, 80)}`);
+  warn(context, node, `Statement ${node.type === "Unsupported" ? "" : `${node.type} `}not supported yet: ${String(rawValue).replace(/\s+/g, " ").slice(0, 80)}`);
   return [at, `await __unsupported(${quote(rawValue)}, ${quote(node.file)}, ${node.line});`];
 }
 
@@ -483,7 +483,7 @@ export function transpilePrograms(programs) {
           warnings.push({
             file: node.file,
             line: node.line,
-            message: `Fungsi "${node.name}" didefinisikan lebih dari sekali; definisi di ${first.file}:${first.line} dipakai, yang ini diabaikan.`,
+            message: `Function "${node.name}" is defined more than once; the definition at ${first.file}:${first.line} is used, this one is ignored.`,
           });
           continue;
         }
@@ -501,7 +501,7 @@ export function transpilePrograms(programs) {
       warnings.push({
         file: node.file,
         line: node.line,
-        message: `Statement di luar fungsi diabaikan saat transpile: ${node.type}.`,
+        message: `Statement outside a function ignored during transpile: ${node.type}.`,
       });
     }
 
@@ -539,7 +539,7 @@ export function transpilePrograms(programs) {
   for (const node of globalDeclarations) {
     const fresh = node.declarations.filter((declarator) => {
       if (!globalScope.has(declarator.name)) return true;
-      warnings.push({ file: node.file, line: node.line, message: `Variabel global "${declarator.name}" dideklarasikan lebih dari sekali; deklarasi pertama dipakai.` });
+      warnings.push({ file: node.file, line: node.line, message: `Global variable "${declarator.name}" is declared more than once; the first declaration is used.` });
       return false;
     });
     if (fresh.length === 0) continue;
@@ -681,7 +681,7 @@ export async function compileScript({ scriptDir, cacheDir, files }) {
     try {
       source = await fs.readFile(path.join(scriptDir, ...display.split("/")), "utf8");
     } catch (error) {
-      warnings.push({ file: display, line: 1, message: `Gagal membaca file: ${error.message}` });
+      warnings.push({ file: display, line: 1, message: `Failed to read file: ${error.message}` });
       continue;
     }
 
@@ -701,7 +701,7 @@ export async function compileScript({ scriptDir, cacheDir, files }) {
       const resolved = await resolveInclude(scriptDir, display, target);
       if (resolved && isGeneratedFile(resolved)) continue;
       if (resolved) queue.push(resolved);
-      else warnings.push({ file: display, line: node.line, message: `#include tidak ditemukan: ${target}` });
+      else warnings.push({ file: display, line: node.line, message: `#include not found: ${target}` });
     }
   }
 

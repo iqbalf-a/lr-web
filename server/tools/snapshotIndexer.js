@@ -15,6 +15,6 @@ export function run(input, options = {}) {
     updated++;
     return prefix + newNum;
   });
-  log.push(`Selesai: ${updated} snapshot di-reindex`);
+  log.push(`Done: ${updated} snapshot(s) reindexed`);
   return { output, log };
 }

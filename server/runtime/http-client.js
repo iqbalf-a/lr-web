@@ -235,7 +235,7 @@ export class HttpClient {
     } catch (error) {
       try {
         await this.cookieJar.setCookie(cookie.replace(/;\s*domain\s*=[^;]*/i, ""), href);
-        this.debugCallback?.("warn", `[http-client] Set-Cookie Domain tidak cocok dengan host, disimpan sebagai host-only: ${cookie.split(";")[0]}`);
+        this.debugCallback?.("warn", `[http-client] Set-Cookie Domain doesn't match the host, stored as host-only: ${cookie.split(";")[0]}`);
       } catch {
         this.debugCallback?.("warn", `[http-client] Set-Cookie ditolak (${error.message}): ${cookie}`);
       }

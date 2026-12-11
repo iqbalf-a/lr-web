@@ -5,12 +5,16 @@
  * yang menerima path penuh `/api/...` lewat normalizePath). Sisanya file statis dari dist/,
  * dengan fallback ke index.html karena frontend memakai hash router.
  *
+ * File di dist/assets/ namanya mengandung hash, jadi di-cache browser selamanya (immutable);
+ * index.html selalu dicek ulang supaya versi baru langsung terpakai setelah deploy. Teks
+ * (JS/CSS/HTML/SVG) dikirim ter-gzip bila browser mendukung; hasil kompresi disimpan di memori.
+ *
  * Author: Moh. Iqbal Firman Ardiansyah
  */
 
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { join, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apiRouter } from "./server/routes/index.js";
@@ -35,26 +39,66 @@ const MIME = {
   ".ico": "image/x-icon",
 };
 
-async function serveStatic(res, urlPath) {
+const COMPRESSIBLE = new Set([".html", ".js", ".css", ".svg", ".json"]);
+/** @type {Map<string, { mtimeMs: number, raw: Buffer, gzip: Buffer | null, etag: string }>} */
+const fileCache = new Map();
+
+async function loadFile(filePath) {
+  const info = await stat(filePath);
+  if (!info.isFile()) return null;
+  const cached = fileCache.get(filePath);
+  if (cached && cached.mtimeMs === info.mtimeMs) return cached;
+  const raw = await readFile(filePath);
+  const gzip = COMPRESSIBLE.has(extname(filePath)) && raw.length > 1024 ? gzipSync(raw) : null;
+  const entry = { mtimeMs: info.mtimeMs, raw, gzip, etag: `"${Math.round(info.mtimeMs).toString(36)}-${raw.length.toString(36)}"` };
+  fileCache.set(filePath, entry);
+  return entry;
+}
+
+async function serveStatic(req, res, urlPath) {
   let decoded;
   try {
     decoded = decodeURIComponent(urlPath);
   } catch {
     decoded = "/";
   }
-  const safePath = decoded === "/" ? "index.html" : decoded;
-  let filePath = resolve(join(DIST, safePath));
+  let filePath = resolve(join(DIST, decoded === "/" ? "index.html" : decoded));
   if (!filePath.startsWith(DIST + sep)) filePath = join(DIST, "index.html");
-  if (!existsSync(filePath)) filePath = join(DIST, "index.html");
-  try {
-    const data = await readFile(filePath);
-    res.statusCode = 200;
-    res.setHeader("Content-Type", MIME[extname(filePath)] ?? "application/octet-stream");
-    res.end(data);
-  } catch {
-    res.statusCode = 404;
-    res.end("Not found");
+
+  let file = await loadFile(filePath).catch(() => null);
+  if (!file) {
+    // Path berekstensi (aset hilang, misalnya hash lama setelah deploy) dijawab 404; mengirim
+    // index.html di sini membuat browser gagal memuat script dengan error MIME yang membingungkan.
+    if (extname(decoded)) {
+      res.statusCode = 404;
+      res.end("Not found");
+      return;
+    }
+    filePath = join(DIST, "index.html");
+    file = await loadFile(filePath).catch(() => null);
+    if (!file) {
+      res.statusCode = 500;
+      res.end("dist/index.html tidak ditemukan. Jalankan: npm run build");
+      return;
+    }
   }
+
+  const isHashedAsset = filePath.startsWith(join(DIST, "assets") + sep);
+  res.setHeader("Content-Type", MIME[extname(filePath)] ?? "application/octet-stream");
+  res.setHeader("Cache-Control", isHashedAsset ? "public, max-age=31536000, immutable" : "no-cache");
+  res.setHeader("Vary", "Accept-Encoding");
+  res.setHeader("ETag", file.etag);
+  if (req.headers["if-none-match"] === file.etag) {
+    res.statusCode = 304;
+    res.end();
+    return;
+  }
+  const acceptsGzip = /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""));
+  const body = file.gzip && acceptsGzip ? file.gzip : file.raw;
+  if (body === file.gzip) res.setHeader("Content-Encoding", "gzip");
+  res.setHeader("Content-Length", body.length);
+  res.statusCode = 200;
+  res.end(req.method === "HEAD" ? undefined : body);
 }
 
 const server = createServer(async (req, res) => {
@@ -63,13 +107,16 @@ const server = createServer(async (req, res) => {
     apiRouter(req, res);
     return;
   }
-  await serveStatic(res, url.pathname);
+  await serveStatic(req, res, url.pathname);
 });
 
 // SSE run VuGen dan ingest DuckDB bisa berjalan lama.
 server.requestTimeout = 0;
 server.listen(PORT, HOST, () => {
   console.log(`LR Web berjalan di http://${HOST}:${PORT}`);
+  if (!process.env.LR_WEB_SCRIPT_ROOTS) {
+    console.warn("PERINGATAN: LR_WEB_SCRIPT_ROOTS belum diisi, semua folder di server bisa dibuka dan diedit dari VuGen.");
+  }
 });
 
 // Tidak boleh ada child process run yang yatim saat server berhenti.

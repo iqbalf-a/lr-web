@@ -11,7 +11,7 @@
 
 import { subscribe, getState } from "../store.js";
 import { apiGet } from "../api.js";
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { endpointParts, groupLabel, snapshotInfo, statusLabel } from "../utils/steps.js";
 
 /** @type {HTMLElement|null} */

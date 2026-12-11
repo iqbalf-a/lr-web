@@ -123,7 +123,12 @@ function navigate() {
 
 // Isi halaman aktif saja yang digambar ulang. Dipakai setiap kali data atau filter berubah;
 // template tidak disentuh, jadi listener yang sudah terpasang tidak perlu diletakkan lagi.
+// Lebar outlet saat halaman terakhir digambar. Pindah mode tidak mengubah data, jadi halaman hanya
+// perlu digambar ulang kalau ukurannya berubah selama tersembunyi (atau belum pernah terukur).
+let renderedWidth = -1;
+
 function renderActivePage() {
+  renderedWidth = document.getElementById("page-outlet")?.clientWidth ?? -1;
   const result = PAGES[currentPage].init(pageContext());
   // Halaman response time melakukan query sendiri, jadi init-nya async. Kesalahannya harus
   //reported di bar status, bukan jadi promise yang tak tertangani.
@@ -291,7 +296,7 @@ async function applyTpsFilter(key, filter) {
   await withLoadTimer("Applying transaction filter", async (onQueryProgress) => {
     await refreshDashboardData(onQueryProgress);
     renderActivePage();
-    setStatus(`Filter ${key} applied: include "${filter.include || "(semua)"}", exclude "${filter.exclude || "(tidak ada)"}"`);
+    setStatus(`Filter ${key} applied: include "${filter.include || "(all)"}", exclude "${filter.exclude || "(none)"}"`);
   });
 }
 
@@ -421,7 +426,7 @@ async function withLoadTimer(loadingLabel, task) {
   startLoadingOverlay(loadingLabel, newProgressToken());
   try {
     await task((done, total) => setProgress((90 * done) / total, `Query dashboard ${done}/${total}...`));
-    setProgress(100, "Selesai");
+    setProgress(100, "Done");
     setStatus(`${els.status.textContent.replace(/ \| Updated in .*$/, "")} | Updated in ${((Date.now() - startedAt) / 1000).toFixed(2)}s`);
   } catch (error) {
     setStatus(error.message, true);
@@ -437,7 +442,7 @@ async function applyTimeFilter() {
   const start = parseHms(els.startTime.value);
   const end = els.endTime.value.trim() ? parseHms(els.endTime.value) : duration;
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
-    setStatus("Range waktu tidak valid.", true);
+    setStatus("Invalid time range.", true);
     return;
   }
   state.appliedStart = start;
@@ -467,14 +472,14 @@ async function applyTpsGranularity() {
   if (!state.data) return;
   const tpsGranularity = parsePositiveSeconds(els.tpsGranularity.value);
   if (!Number.isFinite(tpsGranularity)) {
-    setStatus("Granularity grafik harus angka minimal 1 detik.", true);
+    setStatus("Chart granularity must be a number of at least 1 second.", true);
     return;
   }
   state.appliedTpsGranularity = tpsGranularity;
   await withLoadTimer("Applying granularity", async (onQueryProgress) => {
     await refreshDashboardData(onQueryProgress);
     renderActivePage();
-    setStatus(`Granularity grafik applied: ${tpsGranularity}s bucket`);
+    setStatus(`Chart granularity applied: ${tpsGranularity}s bucket`);
   });
 }
 
@@ -487,7 +492,7 @@ async function resetTpsGranularity() {
   await withLoadTimer("Resetting granularity", async (onQueryProgress) => {
     await refreshDashboardData(onQueryProgress);
     renderActivePage();
-    setStatus(`Granularity grafik reset to auto: ${granularity}s bucket`);
+    setStatus(`Chart granularity reset to auto: ${granularity}s bucket`);
   });
 }
 
@@ -497,11 +502,11 @@ async function resetTpsGranularity() {
 // kelihatan.
 async function withRenderOverlay(label, render) {
   startLoadingOverlay(label, newProgressToken());
-  setProgress(20, "Menyusun tabel...");
+  setProgress(20, "Building tables...");
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   try {
     render();
-    setProgress(100, "Selesai");
+    setProgress(100, "Done");
   } finally {
     finishLoadingOverlay();
   }
@@ -523,7 +528,7 @@ async function resetGroupFilter() {
 async function loadResult(file, cacheKey) {
   const resultPath = file || cacheKey ? "" : els.resultPath.value.trim();
   if (!file && !cacheKey && !resultPath) {
-    setStatus("Isi path hasil LoadRunner dulu, lalu klik Load Result.", true);
+    setStatus("Enter the LoadRunner result path first, then click Load Result.", true);
     return;
   }
   els.loadBtn.disabled = true;
@@ -567,7 +572,7 @@ async function loadResult(file, cacheKey) {
     renderActivePage();
     setStatus(`${els.status.textContent} | Loaded in ${((Date.now() - startedAt) / 1000).toFixed(2)}s`);
     els.exportXlsxBtn.disabled = false;
-    els.exportXlsxBtn.title = "Semua tabel panel ke satu file .xlsx, satu sheet per panel";
+    els.exportXlsxBtn.title = "All panel tables in one .xlsx file, one sheet per panel";
   } catch (error) {
     setStatus(error.message, true);
   } finally {
@@ -671,7 +676,7 @@ window.addEventListener("drop", (e) => {
   e.preventDefault();
   const file = e.dataTransfer?.files?.[0];
   if (!file || els.uploadBtn.disabled) return;
-  if (!/.zip$/i.test(file.name)) setStatus("Hanya file .zip yang bisa di-drop.", true);
+  if (!/.zip$/i.test(file.name)) setStatus("Only .zip files can be dropped.", true);
   else loadResult(file);
 });
 els.resultPath.addEventListener("keydown", (e) => { if (e.key === "Enter") loadResult(); });
@@ -679,7 +684,7 @@ els.exportXlsxBtn.addEventListener("click", () => {
   if (!state.data) return;
   const sheetCount = exportTablesToXlsx();
   if (!sheetCount) return;
-  setStatus(`Exported ${sheetCount} tabel ke XLSX`);
+  setStatus(`Exported ${sheetCount} tables to XLSX`);
 });
 els.applyTpsGranularityBtn.addEventListener("click", applyTpsGranularity);
 els.resetTpsGranularityBtn.addEventListener("click", resetTpsGranularity);
@@ -755,7 +760,8 @@ window.addEventListener("hashchange", () => {
 window.addEventListener("lr-web:mode", (event) => {
   if (event.detail !== "analysis") return;
   syncToolbarHeight();
-  renderActivePage();
+  const width = document.getElementById("page-outlet")?.clientWidth ?? -1;
+  if (width !== renderedWidth || width <= 0) renderActivePage();
 });
 
 // Search di toolbar panel hanya mengubah baris tabel mana yang tampil, jadi cukup render ulang

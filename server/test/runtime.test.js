@@ -109,7 +109,7 @@ describe("R1 web_js_run", () => {
     const t0 = Date.now();
     await expect(api.web_js_run("Code= while (true) {}", "LAST")).rejects.toThrow(/web_js_run: .*(timed out|Script execution)/i);
     expect(Date.now() - t0).toBeLessThan(4000);
-    expect(env.logs.some(([level, msg]) => level === "error" && /web_js_run gagal/.test(msg))).toBe(true);
+    expect(env.logs.some(([level, msg]) => level === "error" && /web_js_run failed/.test(msg))).toBe(true);
     expect(api.lr_get_transaction_status("T_JS")).toBe(1); // transaksi terbuka ditandai gagal
     expect(steps()).toEqual([]); // tidak ada entri step palsu
   });
@@ -118,7 +118,7 @@ describe("R1 web_js_run", () => {
     env.ctx.runOptions.continueOnError = true;
     api.lr_start_transaction("T_JS");
     expect(await api.web_js_run("Code= throw new Error('boom');", "LAST")).toBe(1);
-    expect(env.logs.some(([level, msg]) => level === "error" && /web_js_run gagal: boom/.test(msg))).toBe(true);
+    expect(env.logs.some(([level, msg]) => level === "error" && /web_js_run failed: boom/.test(msg))).toBe(true);
     expect(api.lr_get_transaction_status("T_JS")).toBe(1);
     expect(steps()).toEqual([]);
   });
@@ -374,7 +374,7 @@ describe("R6 step gagal", () => {
     expect(await api.web_url("rusak", `URL=${BASE}/status/503`, "LAST")).toBe(1);
     expect(await api.web_url("ok", `URL=${BASE}/echo-headers`, "LAST")).toBe(0);
     expect(steps().map((s) => s.error !== null)).toEqual([true, false]);
-    expect(env.logs.some(([level, msg]) => level === "error" && /gagal: HTTP 503/.test(msg))).toBe(true);
+    expect(env.logs.some(([level, msg]) => level === "error" && /failed: HTTP 503/.test(msg))).toBe(true);
   });
 
   it("web_reg_find tidak terpenuhi -> step gagal", async () => {
@@ -401,7 +401,7 @@ describe("R6 step gagal", () => {
     env.ctx.runOptions.timeoutMs = 300;
     env.ctx.runOptions.continueOnError = true;
     expect(await api.web_url("lambat", `URL=${BASE}/slow`, "LAST")).toBe(1);
-    expect(steps()[0].error).toMatch(/timeout setelah 300 ms/);
+    expect(steps()[0].error).toMatch(/timeout after 300 ms/);
   }, 10000);
 
   it("registry reg_* dibersihkan setelah request gagal (tidak bocor ke request berikutnya)", async () => {
@@ -419,8 +419,15 @@ describe("R7 correlation regex", () => {
     api.web_reg_save_param_regexp("ParamName=bad", "RegExp=([unclosed", "Ord=1", "LAST");
     const result = await api.web_url("corr", `URL=${BASE}/echo-headers`, "LAST");
     expect(result).toBe(1);
-    expect(steps()[0].error).toMatch(/Correlation "bad": RegExp tidak valid/);
+    expect(steps()[0].error).toMatch(/Correlation "bad": Invalid RegExp/);
     expect(env.ctx.params.has("bad")).toBe(false);
+  });
+
+  it("RegExp tidak valid di web_reg_save_param_ex juga menjadi step error", async () => {
+    env.ctx.runOptions.continueOnError = true;
+    expect(api.web_reg_save_param_ex("ParamName=bad2", "RegExp=([unclosed", "LAST")).toBe(-1);
+    expect(await api.web_url("corr", `URL=${BASE}/echo-headers`, "LAST")).toBe(1);
+    expect(steps()[0].error).toMatch(/Correlation "bad2": Invalid RegExp/);
   });
 
   it("RegExp valid mengisi parameter", async () => {
@@ -680,7 +687,7 @@ describe("lr_unmask", () => {
   it("hex yang tidak valid (odd length) mengembalikan string kosong + warn", () => {
     env = bindContext();
     expect(api.lr_unmask("69676")).toBe("");
-    expect(env.logs.some(([lvl, msg]) => lvl === "warn" && /format tidak dikenal/.test(msg))).toBe(true);
+    expect(env.logs.some(([lvl, msg]) => lvl === "warn" && /unknown format/.test(msg))).toBe(true);
   });
 
   it("hasil non-ASCII mengembalikan string kosong + warn", () => {

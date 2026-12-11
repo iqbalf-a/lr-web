@@ -140,7 +140,7 @@ export async function readScriptFile(scriptDir, relativePath) {
  */
 export async function saveScriptFile(scriptDir, relativePath, nextText) {
   if (typeof nextText !== "string") {
-    throw new HttpError(400, "Field text wajib berupa string.");
+    throw new HttpError(400, "Field 'text' must be a string.");
   }
 
   const extension = path.extname(String(relativePath ?? "")).toLowerCase();
@@ -153,7 +153,7 @@ export async function saveScriptFile(scriptDir, relativePath, nextText) {
   const encoding = detectEncoding(original);
 
   if (encoding === "utf16be") {
-    throw new HttpError(400, `Encoding UTF-16 BE belum didukung untuk Save: ${relative}`);
+    throw new HttpError(400, `UTF-16 BE encoding is not supported for Save yet: ${relative}`);
   }
 
   const eol = detectEol(decodeText(original, encoding));

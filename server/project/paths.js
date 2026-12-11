@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Error yang membawa status HTTP. */
 export class HttpError extends Error {
@@ -71,7 +72,54 @@ export async function resolveScriptDir(input) {
     throw new HttpError(400, `Folder not found: ${absolute}`);
   }
   if (!stats.isDirectory()) throw new HttpError(400, `Not a folder: ${absolute}`);
-  return fs.realpath(absolute);
+  const real = await fs.realpath(absolute);
+  assertAllowedScriptDir(real);
+  return real;
+}
+
+// Seperti isInside, tapi tidak peka huruf besar/kecil di Windows dan menerima root drive ("D:\\").
+function within(parent, child) {
+  const fold = (value) => (process.platform === "win32" ? value.toLowerCase() : value);
+  const p = fold(parent);
+  const c = fold(child);
+  return c === p || c.startsWith(p.endsWith(path.sep) ? p : p + path.sep);
+}
+
+// Folder aplikasi lr-web sendiri. Membuka folder ini (atau induknya) sebagai folder script
+// berarti Save/Add Action bisa menimpa kode server, jadi ditolak. Diambil dari lokasi modul ini dan,
+// sebagai cadangan, dari folder kerja server (server memang dijalankan dari folder aplikasi); saat
+// `npm run dev` modul server ikut dibundel bersama vite.config.js.
+const MODULE_FILE = fileURLToPath(import.meta.url);
+const APP_DIRS = [...new Set([
+  process.cwd(),
+  MODULE_FILE.endsWith(path.join("server", "project", "paths.js")) ? path.resolve(path.dirname(MODULE_FILE), "..", "..") : null,
+].filter(Boolean).map((dir) => path.resolve(dir)))];
+// Di dalam folder aplikasi hanya contoh skrip dan fixture test yang boleh dibuka.
+const APP_SCRIPT_DIRS = APP_DIRS.flatMap((dir) => [path.join(dir, "samples"), path.join(dir, "server", "test", "__fixtures__")]);
+
+/**
+ * Folder yang boleh dibuka sebagai folder script, dari env `LR_WEB_SCRIPT_ROOTS`
+ * (dipisah `;`) ditambah `VUGEN_SCRIPT_LIBRARY`. Kosong = semua folder boleh.
+ * @returns {string[]}
+ */
+export function allowedScriptRoots() {
+  const roots = (process.env.LR_WEB_SCRIPT_ROOTS ?? "").split(";");
+  if (process.env.VUGEN_SCRIPT_LIBRARY) roots.push(process.env.VUGEN_SCRIPT_LIBRARY);
+  return roots.map((root) => root.trim()).filter(Boolean).map((root) => path.resolve(root));
+}
+
+/**
+ * @param {string} dir realpath folder script
+ */
+export function assertAllowedScriptDir(dir) {
+  const isAppScriptDir = APP_SCRIPT_DIRS.some((allowed) => within(allowed, dir));
+  if (APP_DIRS.some((app) => within(dir, app) || (within(app, dir) && !isAppScriptDir))) {
+    throw new HttpError(403, "The LR Web application folder can't be opened as a script folder.");
+  }
+  const roots = allowedScriptRoots();
+  if (roots.length && !isAppScriptDir && !roots.some((root) => within(root, dir))) {
+    throw new HttpError(403, `Folder is outside the allowed script roots (LR_WEB_SCRIPT_ROOTS): ${dir}`);
+  }
 }
 
 /**

@@ -148,7 +148,7 @@ export async function composeChartImage(panel, chart) {
       drawTable(ctx, table, layout, PADDING, chartY + CHART_HEIGHT + 20, colors);
     }
     return await new Promise((resolve, reject) => {
-      output.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Gagal membuat gambar"))), "image/png");
+      output.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Failed to create image"))), "image/png");
     });
   } finally {
     chartCopy.dispose();

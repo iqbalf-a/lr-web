@@ -3,12 +3,13 @@
  */
 
 import { callTool } from "../api.js";
+import { escapeHtml } from "../../shared/html.js";
 
 const TOOLS = [
   {
     id: "rawIndexer",
     label: "Raw Indexer",
-    desc: "Normalisasi transaksi + rename RPS_* (3 rules)",
+    desc: "Normalize transactions + rename RPS_* (3 rules)",
     hasDropZone: false,
     options: [
       { key: "startStep", label: "Start step", type: "number", default: 1 },
@@ -19,7 +20,7 @@ const TOOLS = [
   {
     id: "txIndexer",
     label: "Tx Indexer",
-    desc: "Hanya numbering transaksi, web request tidak diubah",
+    desc: "Only renumbers transactions; web requests are unchanged",
     hasDropZone: false,
     options: [
       { key: "startStep", label: "Start step", type: "number", default: 1 },
@@ -30,7 +31,7 @@ const TOOLS = [
   {
     id: "snapshotIndexer",
     label: "Snapshot Indexer",
-    desc: "Renumber Snapshot=tN mulai dari 1",
+    desc: "Renumber Snapshot=tN starting from 1",
     hasDropZone: false,
     options: [
       { key: "startIndex", label: "Start index", type: "number", default: 1 },
@@ -40,7 +41,7 @@ const TOOLS = [
   {
     id: "seqWrapper",
     label: "Seq Wrapper",
-    desc: "Tambah/replace startTime + seqN ke tiap web request",
+    desc: "Add/replace startTime + seqN on every web request",
     hasDropZone: false,
     options: [
       { key: "seqVar", label: "Seq var", type: "text", default: "seq1", placeholder: "seq1" },
@@ -86,10 +87,6 @@ const TOOLS = [
     runLabel: "Convert",
   },
 ];
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 const METHOD_COLOR = { GET: "text-info", POST: "text-accent", PUT: "text-ok", DELETE: "text-danger", PATCH: "text-violet" };
 const SKIP_REQ_PREVIEW = new Set(["cookie", "user-agent", "accept-encoding", "connection", "accept-language", "accept"]);
@@ -169,19 +166,19 @@ export function createToolsPanel(container) {
       </div>`;
 
     if (harInputMode === "paste") {
-      return switcher + `<textarea id="tools-input" rows="8" spellcheck="false" placeholder="Paste isi file .har (JSON) di sini..."
+      return switcher + `<textarea id="tools-input" rows="8" spellcheck="false" placeholder="Paste the .har file content (JSON) here..."
         class="w-full flex-1 resize-none rounded-[3px] border border-line bg-raised px-2.5 py-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent"></textarea>`;
     }
 
     if (harFile) {
       return switcher + `<div class="flex items-center gap-2 rounded-[3px] border border-line-strong bg-raised px-3 py-2 text-[12px]">
         <span class="flex-1 font-mono text-fg-soft truncate">${escapeHtml(harFile.name)}</span>
-        <button type="button" id="tools-clear-har" aria-label="Hapus file" class="cursor-pointer text-muted hover:text-danger leading-none shrink-0">
+        <button type="button" id="tools-clear-har" aria-label="Remove file" class="cursor-pointer text-muted hover:text-danger leading-none shrink-0">
           <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>`;
     }
-    return switcher + `<div id="tools-drop-zone" role="button" aria-label="Drop .har atau .json file atau klik untuk browse"
+    return switcher + `<div id="tools-drop-zone" role="button" aria-label="Drop a .har or .json file, or click to browse"
       class="flex flex-col items-center justify-center gap-1 rounded-[3px] border-2 border-dashed border-line-strong bg-raised py-6 cursor-pointer text-[12px] text-dim hover:border-line-hover hover:text-muted transition-colors focus:outline-none focus:border-accent"
       tabindex="0">
       <span>Drop .har / .json file here</span>
@@ -330,7 +327,7 @@ export function createToolsPanel(container) {
       <label ${!tool.hasDropZone || harInputMode === "paste" ? 'for="tools-input"' : ''} class="mb-1 text-[11px] font-semibold text-muted uppercase tracking-wide">Input</label>
       ${tool.hasDropZone
         ? renderHarInput()
-        : `<textarea id="tools-input" rows="10" spellcheck="false" placeholder="Paste script VuGen di sini..."
+        : `<textarea id="tools-input" rows="10" spellcheck="false" placeholder="Paste a VuGen script here..."
             class="w-full flex-1 resize-none rounded-[3px] border border-line bg-raised px-2.5 py-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent"></textarea>`
       }
       <div class="mt-2">
@@ -348,7 +345,7 @@ export function createToolsPanel(container) {
         </button>
       </div>
       <div id="tools-log" hidden class="mb-1 rounded-[3px] bg-raised px-2.5 py-1.5 text-[11px] font-mono text-muted"></div>
-      <textarea id="tools-output" rows="${outputRows}" readonly spellcheck="false" placeholder="Hasil muncul di sini..."
+      <textarea id="tools-output" rows="${outputRows}" readonly spellcheck="false" placeholder="The result appears here..."
         class="w-full flex-1 resize-none rounded-[3px] border border-line bg-page px-2.5 py-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent"></textarea>`;
   }
 
@@ -548,7 +545,7 @@ export function createToolsPanel(container) {
 
   function loadHarFile(file) {
     if (!file.name.endsWith(".har") && !file.name.endsWith(".json")) {
-      showLog([`ERROR: File harus berekstensi .har atau .json (dipilih: ${file.name})`]);
+      showLog([`ERROR: The file must be .har or .json (selected: ${file.name})`]);
       return;
     }
     const reader = new FileReader();
@@ -585,16 +582,16 @@ export function createToolsPanel(container) {
       if (harInputMode === "paste") {
         const inputEl = container.querySelector("#tools-input");
         input = inputEl?.value ?? "";
-        if (!input.trim()) { showLog(["ERROR: Input kosong."]); return; }
+        if (!input.trim()) { showLog(["ERROR: Input is empty."]); return; }
         try { JSON.parse(input); } catch (e) { showLog([`ERROR: Bukan JSON valid — ${e.message}`]); return; }
       } else {
-        if (!harFile) { showLog(["ERROR: Pilih file .har terlebih dahulu."]); return; }
+        if (!harFile) { showLog(["ERROR: Choose a .har file first."]); return; }
         input = harFile.content;
       }
     } else {
       const inputEl = container.querySelector("#tools-input");
       input = inputEl?.value ?? "";
-      if (!input.trim()) { showLog(["ERROR: Input kosong."]); return; }
+      if (!input.trim()) { showLog(["ERROR: Input is empty."]); return; }
     }
 
     if (runBtn) { runBtn.disabled = true; runBtn.textContent = "Running…"; }

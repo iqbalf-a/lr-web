@@ -1,6 +1,7 @@
 // src/shell/profile.js — layar pilih profile bersama VuGen + Analysis (asal: lra-web src/profile.js).
 // Admin bisa mengelola profile dan cache result Analysis dari sini.
 // Author: Moh. Iqbal Firman Ardiansyah
+import { escapeHtml } from "../shared/html.js";
 const CARD = "border border-line rounded-[3px] bg-raised text-fg cursor-pointer";
 const INPUT = "h-8 flex-1 px-2.5 border border-line rounded-[3px] bg-raised text-fg text-[12.5px]";
 
@@ -13,7 +14,6 @@ async function api(path, init) {
 
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const formatSize = (bytes) => (bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(2)} GB` : `${(bytes / 2 ** 20).toFixed(1)} MB`);
-const esc = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const PAGE_SIZE = 10;
 let overlay = null;
@@ -41,54 +41,54 @@ async function render(admin, done, prefetched) {
       <div class="w-full max-w-120">
         <div class="mb-6 text-center">
           <div class="text-[22px] font-bold tracking-tight">LR Web</div>
-          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin - kelola profile" : "Pilih profile"}</div>
+          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin - manage profiles" : "Select a profile"}</div>
         </div>
         ${admin ? `
           <div class="mb-4 space-y-1.5">${profiles.map((p) => `
             <div class="flex items-center justify-between ${CARD} px-3 py-1.5 cursor-default">
-              <span class="text-[12.5px] font-mono">${esc(p)}</span>
-              <button data-del="${esc(p)}" class="text-[11px] text-muted hover:text-danger cursor-pointer">Hapus</button>
-            </div>`).join("") || `<p class="text-center text-[12px] text-muted">Belum ada profile. Tambahkan lewat form di bawah.</p>`}</div>
+              <span class="text-[12.5px] font-mono">${escapeHtml(p)}</span>
+              <button data-del="${escapeHtml(p)}" class="text-[11px] text-muted hover:text-danger cursor-pointer">Delete</button>
+            </div>`).join("") || `<p class="text-center text-[12px] text-muted">No profiles yet. Add one with the form below.</p>`}</div>
           <div class="flex gap-2">
-            <input data-new placeholder="nama profile baru" spellcheck="false" class="${INPUT}">
-            <button data-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Tambah</button>
+            <input data-new placeholder="new profile name" spellcheck="false" class="${INPUT}">
+            <button data-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Add</button>
           </div>
           <div class="mt-6 border-t border-line pt-4">
             <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
               <span>Cache result - ${caches.length} item, ${formatSize(totalBytes)}</span>
               ${caches.length ? `<span class="flex gap-3">
                 <button data-del-sel class="uppercase hover:text-danger cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:text-inherit"></button>
-                <button data-del-all class="uppercase hover:text-danger cursor-pointer">Hapus semua</button>
+                <button data-del-all class="uppercase hover:text-danger cursor-pointer">Delete all</button>
               </span>` : ""}
             </div>
             ${caches.length ? `<label class="mb-1.5 flex items-center gap-2 text-[11px] text-muted cursor-pointer font-mono">
-              <input type="checkbox" data-sel-page> Pilih semua di halaman ini
+              <input type="checkbox" data-sel-page> Select all on this page
             </label>` : ""}
             <div class="space-y-1.5">${pageCaches.map((c) => `
               <div class="flex items-center gap-3 ${CARD} px-3 py-1.5 cursor-default">
                 <input type="checkbox" data-sel="${c.key}" ${selected.has(c.key) ? "checked" : ""} class="shrink-0 cursor-pointer">
                 <div class="min-w-0 flex-1 text-[11.5px] font-mono">
-                  <div class="truncate" title="${esc(c.label)}">${esc(c.label) || c.key}</div>
-                  <div class="text-muted">${esc(c.owners.join(", ") || "(tanpa owner)")} - ${formatSize(c.bytes)} - ${new Date(c.modified).toLocaleString("id-ID")}</div>
+                  <div class="truncate" title="${escapeHtml(c.label)}">${escapeHtml(c.label) || c.key}</div>
+                  <div class="text-muted">${escapeHtml(c.owners.join(", ") || "(no owner)")} - ${formatSize(c.bytes)} - ${new Date(c.modified).toLocaleString("en-GB")}</div>
                 </div>
                 <button data-open-cache="${c.key}" class="shrink-0 text-[11px] text-accent hover:underline cursor-pointer">Buka</button>
-                <button data-del-cache="${c.key}" class="shrink-0 text-[11px] text-muted hover:text-danger cursor-pointer">Hapus</button>
-              </div>`).join("") || `<p class="text-center text-[12px] text-muted">Cache kosong.</p>`}</div>
+                <button data-del-cache="${c.key}" class="shrink-0 text-[11px] text-muted hover:text-danger cursor-pointer">Delete</button>
+              </div>`).join("") || `<p class="text-center text-[12px] text-muted">No caches.</p>`}</div>
             ${pages > 1 ? `<div class="mt-2 flex items-center justify-center gap-3 text-[11px] text-muted font-mono">
               <button data-page="-1" ${cachePage === 0 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">&lt; Sebelumnya</button>
               <span>Hal ${cachePage + 1} / ${pages}</span>
               <button data-page="1" ${cachePage === pages - 1 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">Berikutnya &gt;</button>
             </div>` : ""}
           </div>
-          <div class="mt-5 text-center"><button data-back class="text-[11px] text-muted hover:text-fg cursor-pointer font-mono">Lanjut sebagai user biasa</button></div>
+          <div class="mt-5 text-center"><button data-back class="text-[11px] text-muted hover:text-fg cursor-pointer font-mono">Continue as a regular user</button></div>
         ` : `
           <div class="mb-6 grid grid-cols-3 gap-3">${profiles.map((p) => `
-            <button data-pick="${esc(p)}" class="${CARD} px-3 py-3.5 text-[12.5px] hover:border-accent font-mono">${esc(p)}</button>`).join("")}</div>
+            <button data-pick="${escapeHtml(p)}" class="${CARD} px-3 py-3.5 text-[12.5px] hover:border-accent font-mono">${escapeHtml(p)}</button>`).join("")}</div>
           <div class="border-t border-line pt-4">
             <div class="mb-1.5 text-[10px] uppercase tracking-[0.08em] text-muted font-mono">Admin</div>
             <div class="flex gap-2">
-              <input data-admin placeholder="ketik admin lalu Enter" spellcheck="false" class="${INPUT}">
-              <button data-admin-go class="h-8 px-3 ${CARD} text-[12px] font-medium">Masuk</button>
+              <input data-admin placeholder="type admin and press Enter" spellcheck="false" class="${INPUT}">
+              <button data-admin-go class="h-8 px-3 ${CARD} text-[12px] font-medium">Sign in</button>
             </div>
           </div>
         `}
@@ -120,13 +120,13 @@ async function render(admin, done, prefetched) {
       }
     }
     await render(true, done);
-    if (failures.length) showError(`${failures.length} cache gagal dihapus: ${failures[0]}`);
+    if (failures.length) showError(`Failed to delete ${failures.length} cache(s): ${failures[0]}`);
   };
 
   const syncSelection = () => {
     const delSel = overlay.querySelector("[data-del-sel]");
     if (delSel) {
-      delSel.textContent = `Hapus terpilih (${selected.size})`;
+      delSel.textContent = `Delete selected (${selected.size})`;
       delSel.disabled = !selected.size;
     }
     const all = overlay.querySelector("[data-sel-page]");
@@ -152,15 +152,15 @@ async function render(admin, done, prefetched) {
     window.dispatchEvent(new CustomEvent("open-cache", { detail: btn.dataset.openCache }));
   }));
   on("[data-del-sel]", "click", async () => {
-    if (confirm(`Hapus ${selected.size} cache terpilih? Ini juga menghapus untuk semua pemiliknya.`)) await deleteCaches([...selected]);
+    if (confirm(`Delete ${selected.size} selected cache(s)? This removes them for all their owners.`)) await deleteCaches([...selected]);
   });
   overlay.querySelectorAll("[data-del-cache]").forEach((btn) => btn.addEventListener("click", guard(async () => {
     const cache = caches.find((c) => c.key === btn.dataset.delCache);
-    const owners = cache?.owners.join(", ") || "(tanpa owner)";
-    if (confirm(`Hapus cache "${cache?.label || btn.dataset.delCache}"? Ini juga menghapus untuk semua pemiliknya: ${owners}.`)) await deleteCaches([btn.dataset.delCache]);
+    const owners = cache?.owners.join(", ") || "(no owner)";
+    if (confirm(`Delete cache "${cache?.label || btn.dataset.delCache}"? This removes it for all its owners: ${owners}.`)) await deleteCaches([btn.dataset.delCache]);
   })));
   on("[data-del-all]", "click", async () => {
-    if (confirm(`Hapus semua ${caches.length} cache (${formatSize(totalBytes)})? Semua user harus upload/Load ulang result-nya.`)) await deleteCaches(caches.map((c) => c.key));
+    if (confirm(`Delete all ${caches.length} caches (${formatSize(totalBytes)})? Every user will have to upload or load their results again.`)) await deleteCaches(caches.map((c) => c.key));
   });
 
   const addProfile = async () => {
@@ -171,7 +171,7 @@ async function render(admin, done, prefetched) {
   onEnter("[data-new]", addProfile);
 
   const enterAdmin = async () => {
-    if (overlay.querySelector("[data-admin]").value.trim().toLowerCase() !== "admin") throw new Error("Hanya 'admin' yang diterima di sini.");
+    if (overlay.querySelector("[data-admin]").value.trim().toLowerCase() !== "admin") throw new Error("Only 'admin' is accepted here.");
     await post("/api/session", { profile: "admin" });
     await render(true, done);
   };
@@ -193,7 +193,7 @@ export function showProfilePicker() {
     overlay.style.fontFamily = "var(--font-sans)";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "Pilih profile");
+    overlay.setAttribute("aria-label", "Select a profile");
     document.body.appendChild(overlay);
   }
   overlay.hidden = false;

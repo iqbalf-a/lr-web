@@ -66,7 +66,7 @@ export async function extractResultZip(zipPath, targetDir, { maxBytes = Number.M
       .filter((item) => item.name !== null);
 
     const root = detectRoot(normalized.map((item) => item.name));
-    if (root === null) throw new Error("ZIP tidak berisi raw result LoadRunner (file .lrr atau RunInfo.ini tidak ditemukan).");
+    if (root === null) throw new Error("The ZIP doesn't contain a LoadRunner raw result (no .lrr or RunInfo.ini file found).");
 
     const selected = [];
     for (const { entry, name } of normalized) {
@@ -75,13 +75,13 @@ export async function extractResultZip(zipPath, targetDir, { maxBytes = Number.M
       const rule = WHITELIST.find((item) => item.test.test(relative));
       if (rule) selected.push({ entry, canonical: rule.canonical(relative) });
     }
-    if (!selected.length) throw new Error("ZIP tidak memuat file result yang dibutuhkan (sum_data, RunInfo.ini, dll).");
+    if (!selected.length) throw new Error("The ZIP is missing required result files (sum_data, RunInfo.ini, etc.).");
 
     await mkdir(path.join(targetDir, "sum_data"), { recursive: true });
     let bytes = 0;
     for (const [index, { entry, canonical }] of selected.entries()) {
       bytes += Number(entry.uncompressedSize) || 0;
-      if (bytes > maxBytes) throw new Error(`Isi ZIP melebihi batas ekstraksi (${maxBytes} byte).`);
+      if (bytes > maxBytes) throw new Error(`The ZIP content exceeds the extraction limit (${maxBytes} bytes).`);
       await pipeline(await openEntryStream(zipfile, entry), createWriteStream(path.join(targetDir, ...canonical.split("/"))));
       onProgress?.((index + 1) / selected.length);
     }

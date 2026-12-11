@@ -31,21 +31,26 @@ npm run build
 npm start
 ```
 
-Keduanya di `http://127.0.0.1:8787`. Mode dipilih lewat tab di top bar:
+Keduanya di `http://127.0.0.1:8787`. `server.js` mengirim file statis ter-gzip dan dengan header
+cache: aset ber-hash di `dist/assets/` di-cache browser permanen, `index.html` selalu dicek ulang
+(ETag), jadi versi baru langsung terpakai setelah deploy. Mode dipilih lewat tab di top bar:
 `#/vugen` dan `#/analysis/<halaman>` (bookmark lama lra-web seperti `#/tps` diarahkan otomatis).
 
 ## Environment variable
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `HOST` | `127.0.0.1` | Alamat listen `server.js`. Isi `0.0.0.0` agar bisa diakses dari komputer lain. |
+| `HOST` | `127.0.0.1` | Alamat listen `server.js` dan dev server. Isi `0.0.0.0` agar bisa diakses dari komputer lain. |
 | `PORT` | `8787` | Port `server.js`. |
-| `VUGEN_SCRIPT_LIBRARY` | — | Folder library skrip di server (tombol **Browse** di VuGen). |
+| `LR_WEB_SCRIPT_ROOTS` | — (semua folder) | Folder skrip yang boleh dibuka/diedit VuGen, dipisah `;`, mis. `D:\Scripts;E:\Shared\VuGen`. **Isi di server.** |
+| `VUGEN_SCRIPT_LIBRARY` | — | Folder library skrip di server (tombol **Browse** di VuGen). Otomatis ikut diizinkan. |
 | `VUGEN_CACHE_DIR` | `.cache` | Lokasi cache build dan hasil run VuGen. |
 | `LR_MAX_UPLOAD_BYTES` | 8 GB | Batas ukuran ZIP upload Analysis. |
 | `LR_MAX_EXTRACT_BYTES` | 24 GB | Batas total hasil ekstrak ZIP. |
 | `LR_DUCKDB_MEMORY_LIMIT` | separuh RAM (1–8 GB) | `memory_limit` DuckDB, mis. `8GB`. |
 | `LR_DUCKDB_THREADS` | otomatis | Jumlah thread DuckDB, mis. `2` untuk mesin kecil. |
+| `LR_WEB_CACHE_MAX_AGE_DAYS` | `30` | Cache result Analysis yang tidak dipakai selama ini dihapus otomatis. `0` = tidak pernah. |
+| `LR_WEB_CACHE_MAX_GB` | `0` (tanpa batas) | Batas total ukuran cache result; yang paling lama tidak dipakai dihapus duluan. |
 | `LR_WEB_NO_AUTH` | — | `1` = lewati cek profile (hanya untuk development). |
 
 Semua folder data (`.cache/`, `.loadrunner-cache/`, `.loadrunner-uploads/`, `profiles.json`)
@@ -70,8 +75,9 @@ DuckDB adalah native addon: `node_modules` harus untuk **Windows x64**.
 3. Pasang Node.js 22.5+ di server dari installer `.msi` yang dibawa offline.
 4. Jalankan dari folder aplikasi:
    ```powershell
-   $env:HOST = "0.0.0.0"; node server.js
+   $env:HOST = "0.0.0.0"; $env:LR_WEB_SCRIPT_ROOTS = "D:\Scripts"; node server.js
    ```
+   Tanpa `LR_WEB_SCRIPT_ROOTS`, server menampilkan peringatan saat start.
 5. Buka port 8787 di Windows Firewall. Agar hidup otomatis setelah restart, daftarkan lewat
    Task Scheduler (trigger *At startup*, *Start in* = folder aplikasi) atau NSSM.
 
@@ -87,6 +93,13 @@ Profile hanya **label pemakai, bukan autentikasi**: tidak ada password, cookie b
 siapa pun bisa masuk sebagai `admin`. Admin bisa membaca path mana pun di server (`/api/load`),
 menghapus cache, dan mengelola profile. Cukup untuk alat internal tim; tambahkan login sungguhan
 sebelum dibuka ke jaringan yang lebih luas.
+
+- VuGen membaca dan menyimpan file di folder skrip yang dibuka. **Isi `LR_WEB_SCRIPT_ROOTS`** supaya
+  hanya folder skrip yang bisa dibuka. Folder aplikasi LR Web sendiri (dan folder induknya) selalu
+  ditolak, kecuali `samples/`, supaya Save tidak bisa menimpa kode server.
+- `web_js_run` menjalankan JavaScript dari skrip di `node:vm`, yang **bukan** sandbox keamanan.
+  Jalankan hanya skrip dari orang yang dipercaya.
+- `npm run dev` hanya listen di `127.0.0.1` kecuali `HOST` diisi.
 
 ## Struktur
 
@@ -105,6 +118,7 @@ src/
   shell/                  profile picker + state profile bersama
   vugen/                  frontend VuGen (template.js = markup, main.js = aplikasi)
   analysis/               frontend Analysis (template.js = markup, main.js = aplikasi)
+  shared/                 util bersama semua mode (escapeHtml)
   style.css               entry Tailwind tunggal (+ gaya shell)
   theme.css               design token: semua warna aplikasi
 samples/                  contoh skrip VuGen
@@ -128,6 +142,11 @@ Mengikuti `MERGE-PLAN.md` (2026-12-09), dengan beberapa penyesuaian:
   latar crosshatch, dan web font (Space Grotesk/JetBrains Mono) dihapus. Kedua mode memakai font sistem
   dan warna yang sama.
 
+## Bahasa UI
+
+Semua teks yang tampil ke pemakai (label, tombol, pesan error, log run) berbahasa **Inggris**,
+seperti istilah LoadRunner. Komentar kode tetap bahasa Indonesia.
+
 ## Tema dan aturan gaya
 
 Semua warna didefinisikan sekali di `src/theme.css` (`@theme static`, Tailwind v4). VuGen dan
@@ -147,6 +166,5 @@ Analysis memakai token yang sama, dengan aturan yang sama:
 Yang sengaja tetap hex: warna syntax highlighting CodeMirror dan minimap editor, serta HTML
 snapshot respons yang ditampilkan di iframe terpisah.
 
-Test: 4 test yang gagal (`transpile` golden ×2, `parseRuntimeSettings`, `R7 correlation regex`)
-sudah gagal di vugen-web sebelum digabung. `run.runtime-settings` dan `run.lifecycle` kadang
-timeout saat semua test berjalan paralel, tapi lulus bila dijalankan sendiri.
+Test: semua lulus (`npm test`). Test yang menjalankan proses run sungguhan bisa sesekali timeout
+kalau mesin sedang sangat sibuk; ulangi saja.

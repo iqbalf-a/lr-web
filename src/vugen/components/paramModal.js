@@ -4,7 +4,7 @@
  */
 
 import { SELECT_NEXT_ROW_OPTIONS, UPDATE_OPTIONS, OUT_OF_RANGE_OPTIONS, sameLineCandidates, buildChange } from "./paramBar.js";
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { toast } from "../utils/toast.js";
 import { readFile, saveFile, deleteParameter } from "../api.js";
 
@@ -568,9 +568,9 @@ function renderTableEditView(param, allParams, footer, onSaveSetting, projectPat
  */
 function renderInfoEditView(param, footer) {
   const msgs = {
-    GroupName: "Nilai: \"none\" — tidak ada Vuser Group saat run dari VuGen.",
-    Userid: "Nilai: \"-1\" — ID Vuser saat replay dari VuGen.",
-    Machine: "Nilai: nama hostname server yang menjalankan script.",
+    GroupName: "Value: \"none\" — there is no Vuser Group when running from VuGen.",
+    Userid: "Value: \"-1\" — the Vuser ID when replaying from VuGen.",
+    Machine: "Value: the hostname of the server running the script.",
     IterationNumber: "Nilai: 1, 2, 3, … — auto-increment tiap iterasi.",
   };
   const frag = document.createDocumentFragment();
@@ -684,7 +684,7 @@ function renderCustomEditView(param, footer, onSave) {
     <label class="flex flex-col gap-1.5">
       <span class="text-[11px] text-muted uppercase tracking-wide">Default Value</span>
       <input id="pm-custom-val" type="text" class="ui-field w-full font-mono" value="${escapeHtml(param.defaultValue ?? "")}"/>
-      <div class="text-[10px] text-dim">Nilai ini digunakan di semua iterasi dan semua Vuser.</div>
+      <div class="text-[10px] text-dim">This value is used in every iteration and every Vuser.</div>
     </label>
   `;
   frag.append(container);
@@ -735,7 +735,7 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
     <label class="flex flex-col gap-1.5">
       <span class="text-[11px] text-muted uppercase tracking-wide">Parameter Name</span>
       <input id="pm-add-name" type="text" class="ui-field w-full font-mono" placeholder="paramName"/>
-      <div class="text-[10px] text-dim">Hanya huruf, angka, underscore. Digunakan sebagai &#123;paramName&#125; di script.</div>
+      <div class="text-[10px] text-dim">Letters, digits and underscores only. Used as &#123;paramName&#125; in the script.</div>
     </label>
     <label class="flex flex-col gap-1.5">
       <span class="text-[11px] text-muted uppercase tracking-wide">Type</span>
@@ -872,7 +872,7 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
           <label class="flex flex-col gap-1.5">
             <span class="text-[11px] text-muted uppercase tracking-wide">Default Value</span>
             <input id="pm-add-defval" type="text" class="ui-field w-full font-mono" placeholder="nilai tetap"/>
-            <div class="text-[10px] text-dim">Nilai ini sama di semua iterasi dan semua Vuser.</div>
+            <div class="text-[10px] text-dim">This value is the same in every iteration and every Vuser.</div>
           </label>
           ${previewBox("pm-add-preview", "var(--color-info-muted)")}
         `;
@@ -888,21 +888,21 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
         extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
-          if (prev) prev.textContent = `"none"  (tidak ada group saat run dari VuGen)`;
+          if (prev) prev.textContent = `"none"  (no group when running from VuGen)`;
         });
 
       } else if (t === "Userid") {
         extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
-          if (prev) prev.textContent = `"-1"  (ID Vuser saat replay dari VuGen)`;
+          if (prev) prev.textContent = `"-1"  (Vuser ID when replaying from VuGen)`;
         });
 
       } else if (t === "Machine") {
         extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
-          if (prev) prev.textContent = `nama hostname server  (contoh: "MYSERVER-PC")`;
+          if (prev) prev.textContent = `server hostname  (e.g. "MYSERVER-PC")`;
         });
 
       } else if (t === "IterationNumber") {
@@ -1095,11 +1095,7 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
   dialog.append(header, content, footer);
   overlay.append(dialog);
 
-  // State
-  let editingParam = null;
-
   function showList() {
-    editingParam = null;
     header.replaceChildren(titleEl, closeBtn);
     footer.classList.add("hidden");
     footer.innerHTML = "";
@@ -1132,7 +1128,6 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
   }
 
   function showEdit(param) {
-    editingParam = param;
     const isDate = param.type === "Time" || param.type === "Date";
 
     header.replaceChildren(makeBackHeader(`{${param.name}}`, param.type), closeBtn);

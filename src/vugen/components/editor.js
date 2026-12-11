@@ -9,7 +9,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { cpp } from "@codemirror/lang-cpp";
 import { bracketMatching, indentOnInput, syntaxTree } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
-import { Compartment, EditorState, Prec, RangeSet, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
+import { Compartment, EditorState, RangeSet, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
 import {
   Decoration,
@@ -115,11 +115,10 @@ const fnCallHighlighter = [FN_HIGHLIGHT_THEME, ViewPlugin.fromClass(
 
 // ── Highlight parameter {nama} ────────────────────────────────────────────────
 const paramMark = Decoration.mark({ class: "cm-param-ref" });
-const paramMissingMark = Decoration.mark({ class: "cm-param-ref cm-param-ref--unknown" });
 
 /**
- * Sorot referensi parameter seperti {date}. Nama yang ada di .prm/.dat disorot penuh;
- * `{nama}` di dalam string literal yang tidak dikenal diberi gaya "unknown".
+ * Sorot referensi parameter seperti {date}. Hanya nama yang ada di .prm/.dat yang disorot;
+ * `{nama}` lain dibiarkan (bisa saja teks JSON biasa).
  * @param {string[]} paramNames
  */
 function makeParamHighlighter(paramNames) {
@@ -147,12 +146,6 @@ const PARAM_THEME = EditorView.baseTheme({
     borderRadius: "3px",
     boxShadow: "0 0 0 1px rgba(126,224,161,0.35)",
     fontWeight: "600",
-  },
-  ".cm-param-ref--unknown": {
-    color: "#f0a36b",
-    backgroundColor: "rgba(240,163,107,0.12)",
-    boxShadow: "0 0 0 1px rgba(240,163,107,0.35)",
-    textDecoration: "underline wavy rgba(240,163,107,0.7)",
   },
 });
 

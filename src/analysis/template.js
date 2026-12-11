@@ -6,11 +6,6 @@ export const template = `  <div class="app-shell">
     <!-- ── Sidebar ── -->
     <nav id="sidebar" class="sidebar fixed bottom-0 top-(--shell-h) left-0 w-55 flex flex-col border-r border-line bg-surface overflow-y-auto z-10" aria-label="Section navigation">
       <div class="px-5 pt-4.5 pb-3.5 border-b border-line text-[13px] font-bold tracking-[0.02em]">Analysis</div>
-      <div class="nav-legend flex flex-wrap items-center gap-x-3.5 gap-y-1 px-5 py-2 border-b border-line text-[10px] text-muted font-mono">
-        <span class="flex items-center gap-1.5"><i class="nav-dot nav-dot-chart"></i>Chart</span>
-        <span class="flex items-center gap-1.5"><i class="nav-dot nav-dot-table"></i>Table</span>
-        <span class="flex items-center gap-1.5"><i class="nav-dot nav-dot-mixed"></i>Chart+Table</span>
-      </div>
       <ul class="sidebar-nav flex-1 py-2.5 overflow-y-auto">
 <li><a href="#/analysis/overview" data-page="overview" class="block px-5 py-1.75 border-l-2 border-transparent text-[12.5px] font-medium text-muted hover:text-fg">Overview</a></li>
         <li><a href="#/analysis/vusers" data-page="vusers" class="block px-5 py-1.75 border-l-2 border-transparent text-[12.5px] font-medium text-muted hover:text-fg">VUsers Overall</a></li>
@@ -48,28 +43,28 @@ export const template = `  <div class="app-shell">
           </div>
           <button id="loadBtn" data-admin-only hidden class="inline-flex items-center justify-center gap-1.5 h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold tracking-[0.01em] cursor-pointer"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6"/><path d="m9 13 3-3 3 3"/></svg>Load Result</button>
           <input id="zipInput" type="file" accept=".zip" hidden>
-          <button id="uploadBtn" type="button" title="Pilih ZIP raw result, atau drop file ZIP di mana saja di halaman ini" class="inline-flex items-center justify-center gap-1.5 h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold tracking-[0.01em] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg>Upload ZIP</button>
-          <button id="exportXlsxBtn" type="button" disabled title="Load result dulu untuk export" class="inline-flex items-center justify-center gap-1.5 h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Export XLSX</button>
+          <button id="uploadBtn" type="button" title="Choose a raw result ZIP, or drop a ZIP file anywhere on this page" class="inline-flex items-center justify-center gap-1.5 h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold tracking-[0.01em] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg>Upload ZIP</button>
+          <button id="exportXlsxBtn" type="button" disabled title="Load a result first to export" class="inline-flex items-center justify-center gap-1.5 h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"><svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>Export XLSX</button>
         </div>
 
         <div class="flex flex-wrap items-end gap-2.5 mt-2">
-          <div style="width: 96px;">
+          <div class="w-24">
             <label for="startTime" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Start</label>
             <input id="startTime" value="00:00:00" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
           </div>
-          <div style="width: 96px;">
+          <div class="w-24">
             <label for="endTime" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">End</label>
             <input id="endTime" value="" placeholder="All" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
           </div>
           <button id="applyTimeBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Apply Filter</button>
           <button id="resetTimeBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset Filter</button>
-          <div style="width: 120px;">
-            <label for="tpsGranularity" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Granularity Grafik</label>
+          <div class="w-30">
+            <label for="tpsGranularity" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Granularity (s)</label>
             <input id="tpsGranularity" type="number" value="4" min="1" step="1" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
           </div>
           <button id="applyTpsGranularityBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Apply Granularity</button>
           <button id="resetTpsGranularityBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset Default</button>
-          <div class="text-[11px] text-muted font-mono">Time: HH:MM:SS. Granularity in seconds.</div>
+          <div class="text-[11px] text-muted font-mono">Time format: HH:MM:SS</div>
         </div>
 
         <div class="flex flex-wrap items-end gap-2.5 mt-2">
@@ -79,7 +74,7 @@ export const template = `  <div class="app-shell">
           </div>
           <button id="applyGroupFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
           <button id="resetGroupFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
-<div class="text-[11px] text-muted font-mono">Gunakan % sebagai wildcard. Contoh: %mcm%</div>
+<div class="text-[11px] text-muted font-mono">Use % as a wildcard. Example: %mcm%</div>
         </div>
 
         <div id="lraStatus" class="min-h-[18px] text-muted text-[11px] mt-2.5 font-mono"></div>
@@ -95,7 +90,7 @@ export const template = `  <div class="app-shell">
       <div id="loadingTitle" class="loading-title">Loading</div>
       <div class="loading-bar"><div id="loadingBarFill" class="loading-bar-fill"></div></div>
       <div class="loading-meta">
-        <span id="loadingPhase">Menyiapkan...</span>
+        <span id="loadingPhase">Preparing...</span>
         <span><span id="loadingPercent">0%</span> &middot; <span id="loadingElapsed">0.0s</span></span>
       </div>
     </div>

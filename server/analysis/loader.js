@@ -110,13 +110,6 @@ function parseScriptGroups(scenarioIni) {
   });
 }
 
-function resolveTransactionGroup(txName, scriptGroups) {
-  if (!scriptGroups.length) return null;
-  // Remove underscore-bounded pure-digit segments (e.g. _01_ or _01 at end)
-  const stripped = String(txName ?? "").replace(/_\d+(?=_|$)/g, "");
-  return scriptGroups.find((g) => g.scriptName === stripped)?.groupName ?? null;
-}
-
 function parseMeasurementValue(value) {
   const comma = value.lastIndexOf(",");
   if (comma === -1) return null;

@@ -106,16 +106,16 @@ describe("jsonpath: sintaks tidak didukung -> error yang jelas", () => {
   const BAD = [
     ["", /\$/],
     ["data.token", /\$/],
-    ["$.", /nama/],
-    ["$..", /nama/],
+    ["$.", /property name/],
+    ["$..", /property name/],
     ["$.data[", /\]/],
-    ["$.data[abc]", /tidak didukung/],
-    ["$.data[-1]", /tidak didukung/],
-    ["$.data[1:2]", /tidak didukung/],
-    ["$.data[?(@.a>1)]", /tidak didukung/],
+    ["$.data[abc]", /not supported/],
+    ["$.data[-1]", /not supported/],
+    ["$.data[1:2]", /not supported/],
+    ["$.data[?(@.a>1)]", /not supported/],
     ["$.*", /\[\*\]/],
     ["$..*", /\[\*\]/],
-    ["$.data['x]", /kutip/],
+    ["$.data['x]", /quote/],
     ["$.data[0", /\]/],
   ];
   for (const [path, message] of BAD) {

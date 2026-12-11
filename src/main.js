@@ -19,7 +19,7 @@ function loadScript(src) {
     const script = document.createElement("script");
     script.src = src;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Gagal memuat ${src}`));
+    script.onerror = () => reject(new Error(`Failed to load ${src}`));
     document.head.append(script);
   });
 }
@@ -79,7 +79,7 @@ async function showMode(mode) {
   } catch (error) {
     mounted.delete(mode);
     document.getElementById(`mode-${mode}`).innerHTML =
-      `<p class="p-6 font-mono text-[13px] text-danger">Gagal memuat mode ${mode}: ${String(error?.message ?? error)}</p>`;
+      `<p class="p-6 font-mono text-[13px] text-danger">Failed to load mode ${mode}: ${String(error?.message ?? error)}</p>`;
     console.error(error);
     return;
   }

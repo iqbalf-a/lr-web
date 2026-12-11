@@ -32,7 +32,7 @@ async function ingestZip({ key, sha, zipPath, label, profile, progress }) {
   const { openLoadRunnerCache } = await import("./cache.js");
   const dir = join(UPLOAD_DIR, `x-${key}`);
   try {
-    progress.phase("Mengekstrak ZIP...", 25, 35);
+    progress.phase("Extracting ZIP...", 25, 35);
     await extractResultZip(zipPath, dir, { maxBytes: MAX_EXTRACT_BYTES, onProgress: (fraction) => progress.set(fraction) });
     return await openLoadRunnerCache(dir, { progress: scaled(progress, 35, 100), key, fingerprint: sha, label, profile });
   } finally {
@@ -41,13 +41,14 @@ async function ingestZip({ key, sha, zipPath, label, profile, progress }) {
 }
 
 export async function handleUpload(req, res, url) {
-  if (req.method !== "POST") return sendJson(res, 405, { error: "Method tidak diizinkan." });
+  if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed." });
   const total = Number(req.headers["content-length"]) || 0;
   if (total > MAX_UPLOAD_BYTES) {
     res.setHeader("Connection", "close");
     return sendJson(res, 413, { error: `Ukuran ZIP melebihi batas ${(MAX_UPLOAD_BYTES / 2 ** 30).toFixed(1)} GB.` });
   }
 
+  // eslint-disable-next-line no-control-regex -- sengaja membuang karakter kontrol dari nama file
   const label = basename(url.searchParams.get("name") || "result.zip").replace(/[\u0000-\u001f]/g, "").slice(0, 200) || "result.zip";
   const progress = startProgress(url.searchParams.get("progress") ?? "");
   const zipPath = join(UPLOAD_DIR, `tmp-${randomUUID()}.zip`);
@@ -55,7 +56,7 @@ export async function handleUpload(req, res, url) {
     await mkdir(UPLOAD_DIR, { recursive: true });
     const hash = createHash("sha256");
     let received = 0;
-    progress.phase("Mengunggah ZIP...", 0, 25);
+    progress.phase("Uploading ZIP...", 0, 25);
     await pipeline(
       req,
       new Transform({
@@ -69,7 +70,7 @@ export async function handleUpload(req, res, url) {
       }),
       createWriteStream(zipPath),
     );
-    if (!received) throw new Error("Body upload kosong.");
+    if (!received) throw new Error("The upload body is empty.");
 
     const sha = hash.digest("hex");
     const key = sha.slice(0, 24);
@@ -82,7 +83,7 @@ export async function handleUpload(req, res, url) {
         inflight.set(key, job);
         job.then(() => inflight.delete(key), () => inflight.delete(key));
       } else {
-        progress.phase("Menunggu ZIP identik yang sedang diproses...", 25, 99);
+        progress.phase("Waiting for an identical ZIP that is already being processed...", 25, 99);
       }
       metadata = await job;
       // Peminta yang bukan pembuat job (ZIP identik bersamaan) ditambahkan sebagai owner.

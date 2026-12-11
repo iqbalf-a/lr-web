@@ -4,13 +4,12 @@
  */
 
 import { fetchLibraryChannels, fetchLibraryScripts } from "../api.js";
+import { escapeHtml } from "../../shared/html.js";
 
 /** @type {HTMLElement|null} */
 let panel = null;
 /** @type {((scriptPath: string) => void)|null} */
 let onPickCallback = null;
-/** @type {string|null} */
-let activeChannel = null;
 /** @type {Array<{name:string,path:string}>} */
 let currentScripts = [];
 /** @type {string[]} */
@@ -18,7 +17,6 @@ let currentChannels = [];
 
 function close() {
   if (panel) panel.hidden = true;
-  activeChannel = null;
 }
 
 function getSearchInput() {
@@ -32,7 +30,7 @@ function renderLoading() {
 
 function renderError(msg) {
   const list = panel?.querySelector("#libList");
-  if (list) list.innerHTML = `<div class="px-4 py-3 text-[12px] text-danger">${msg}</div>`;
+  if (list) list.innerHTML = `<div class="px-4 py-3 text-[12px] text-danger">${escapeHtml(msg)}</div>`;
 }
 
 function applyChannelFilter(query) {
@@ -94,20 +92,18 @@ function buildShell({ headerHtml, onSearch }) {
 }
 
 async function showScripts(channel) {
-  activeChannel = channel;
   buildShell({
     headerHtml: `
       <div class="flex items-center gap-2 px-3 py-2">
         <button id="libBackBtn" class="shrink-0 text-[11px] text-muted hover:text-fg">← Channels</button>
-        <span class="truncate font-mono text-[12px] font-semibold text-accent">${channel}</span>
+        <span class="truncate font-mono text-[12px] font-semibold text-accent">${escapeHtml(channel)}</span>
       </div>`,
     onSearch: applyScriptFilter,
   });
 
   panel.querySelector("#libBackBtn")?.addEventListener("click", () => showChannels());
 
-  const list = panel.querySelector("#libList");
-  list.innerHTML = `<div class="px-4 py-3 text-[12px] text-muted">Loading…</div>`;
+  renderLoading();
   try {
     const { scripts } = await fetchLibraryScripts(channel);
     currentScripts = scripts;
@@ -118,7 +114,6 @@ async function showScripts(channel) {
 }
 
 async function showChannels() {
-  activeChannel = null;
   buildShell({
     headerHtml: `
       <div class="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
@@ -127,8 +122,7 @@ async function showChannels() {
     onSearch: applyChannelFilter,
   });
 
-  const list = panel.querySelector("#libList");
-  list.innerHTML = `<div class="px-4 py-3 text-[12px] text-muted">Loading…</div>`;
+  renderLoading();
   try {
     const { channels } = await fetchLibraryChannels();
     currentChannels = channels;

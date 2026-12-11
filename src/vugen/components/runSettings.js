@@ -5,7 +5,7 @@
  * komponen ini hanya mengatur buka/tutup, ringkasan pada tombol, dan penguncian saat run berjalan.
  */
 
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { summarizeRunSettings } from "../utils/runSettings.js";
 
 /**

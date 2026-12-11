@@ -216,7 +216,7 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
 
         <!-- Kanan: panel tab (Snapshot, Parameter, Log) -->
         <section id="panelRight" class="flex min-h-0 shrink-0 flex-col border-l border-line bg-surface" style="width:340px">
-          <div id="panelTabBar" class="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-line px-1" role="tablist" aria-label="Right panel tabs"></div>
+          <div id="panelTabBar" class="flex min-h-9 shrink-0 flex-wrap items-stretch border-b border-line px-1" role="tablist" aria-label="Right panel tabs"></div>
           <div class="min-h-0 flex-1 overflow-hidden" id="panelContainer">
             <div id="snapshotPanel" class="h-full" role="tabpanel"></div>
             <div id="parameterPanel" class="h-full hidden" role="tabpanel"></div>

@@ -1,4 +1,4 @@
-import { escapeHtml } from "./html.js";
+import { escapeHtml } from "../../shared/html.js";
 
 /**
  * src/utils/toolbox.js — Normalisasi, filter, dan pengelompokan data fungsi Step Toolbox.

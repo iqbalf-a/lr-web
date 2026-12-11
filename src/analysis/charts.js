@@ -77,20 +77,20 @@ function renderChartSelector(panel) {
       : `Select up to ${maxSeries} series`;
     const topButtons = maxSeries !== Infinity
       ? `<div class="chart-series-top-btns">
-          <button type="button" class="chart-series-top-btn" data-top="10" title="Pilih 10 seri teratas">Top 10</button>
-          <button type="button" class="chart-series-top-btn" data-top="30" title="Pilih 30 seri teratas">Top 30</button>
-          <button type="button" class="chart-series-top-btn" data-top="50" title="Pilih 50 seri teratas">Top 50</button>
+          <button type="button" class="chart-series-top-btn" data-top="10" title="Select the top 10 series">Top 10</button>
+          <button type="button" class="chart-series-top-btn" data-top="30" title="Select the top 30 series">Top 30</button>
+          <button type="button" class="chart-series-top-btn" data-top="50" title="Select the top 50 series">Top 50</button>
         </div>`
       : "";
     selector.innerHTML = `
       <div class="chart-series-selector-heading">
         <span>${heading}</span>
-        <button type="button" class="chart-series-clear-btn" title="Kosongkan semua pilihan">Deselect All</button>
-        ${maxSeries === Infinity ? `<button type="button" class="chart-series-select-all-btn" title="Pilih semua seri">Select All</button>` : ""}
+        <button type="button" class="chart-series-clear-btn" title="Clear all selections">Deselect All</button>
+        ${maxSeries === Infinity ? `<button type="button" class="chart-series-select-all-btn" title="Select all series">Select All</button>` : ""}
         <span class="chart-series-selector-count"></span>
       </div>
       ${topButtons}
-      <input type="search" class="chart-series-search" placeholder="Cari transaksi...">
+      <input type="search" class="chart-series-search" placeholder="Search transactions...">
       <div class="chart-series-selector-list"></div>
     `;
     panel.querySelector(".panel-title")?.after(selector);
@@ -123,7 +123,7 @@ function renderChartSelector(panel) {
         if (missing.length && config.ensureLoaded) {
           try {
             await config.ensureLoaded(missing);
-          } catch (e) {
+          } catch {
             // Ignore fetch errors; selection will still apply to what we have
           }
         }
@@ -154,7 +154,7 @@ export async function downloadChartPng(panel) {
   if (!chart) return;
 
   const fileName = chartFileName(panel);
-  if (!window.confirm(`Download grafik ini sebagai PNG?\n\n${fileName}`)) return;
+  if (!window.confirm(`Download this chart as PNG?\n\n${fileName}`)) return;
 
   const url = URL.createObjectURL(await composeChartImage(panel, chart));
   const link = document.createElement("a");
@@ -192,7 +192,7 @@ async function copyImageViaSelection(blob) {
   try {
     await new Promise((resolve, reject) => {
       img.onload = resolve;
-      img.onerror = () => reject(new Error("Gambar gagal dimuat"));
+      img.onerror = () => reject(new Error("Failed to load image"));
       img.src = dataUrl;
     });
     holder.focus();
@@ -225,9 +225,9 @@ export async function copyChartImage(panel, button) {
     }
     flashButtonLabel(button, "Copied!");
   } catch (error) {
-    console.error("Copy grafik gagal:", error, { secureContext: window.isSecureContext, hasClipboard: !!navigator.clipboard, hasClipboardItem: typeof ClipboardItem });
-    button.title = `Gagal: ${error?.name}: ${error?.message}`;
-    flashButtonLabel(button, "Gagal");
+    console.error("Copying chart failed:", error, { secureContext: window.isSecureContext, hasClipboard: !!navigator.clipboard, hasClipboardItem: typeof ClipboardItem });
+    button.title = `Failed: ${error?.name}: ${error?.message}`;
+    flashButtonLabel(button, "Failed");
   }
 }
 
@@ -268,8 +268,8 @@ export function setupChartPanelActions() {
     actions.className = "panel-actions flex gap-1.5 ml-auto items-center";
     actions.innerHTML = `
       <button class="${buttonClass}" type="button" data-chart-action="expand">Expand</button>
-      <button class="${buttonClass}" type="button" data-chart-action="download" title="Download grafik sebagai PNG">${DOWNLOAD_ICON}PNG</button>
-      <button class="${buttonClass}" type="button" data-chart-action="copy" title="Salin grafik sebagai gambar">${COPY_ICON}PNG</button>
+      <button class="${buttonClass}" type="button" data-chart-action="download" title="Download chart as PNG">${DOWNLOAD_ICON}PNG</button>
+      <button class="${buttonClass}" type="button" data-chart-action="copy" title="Copy chart as image">${COPY_ICON}PNG</button>
     `;
     title.appendChild(actions);
     panel.dataset.actionsReady = "true";
@@ -299,19 +299,19 @@ function setupSeriesToolbars() {
     const toolbar = document.createElement("div");
     toolbar.className = "series-toolbar";
     const topBtns = `<div class="series-toolbar-top-btns">
-        <button type="button" class="series-toolbar-btn" data-top="10" title="Pilih 10 seri teratas">Top 10</button>
-        <button type="button" class="series-toolbar-btn" data-top="30" title="Pilih 30 seri teratas">Top 30</button>
-        <button type="button" class="series-toolbar-btn" data-top="50" title="Pilih 50 seri teratas">Top 50</button>
+        <button type="button" class="series-toolbar-btn" data-top="10" title="Select the top 10 series">Top 10</button>
+        <button type="button" class="series-toolbar-btn" data-top="30" title="Select the top 30 series">Top 30</button>
+        <button type="button" class="series-toolbar-btn" data-top="50" title="Select the top 50 series">Top 50</button>
       </div>`;
     const selectAllBtn = maxSeries === Infinity
-      ? `<button type="button" class="series-toolbar-btn" data-series-action="select-all" title="Pilih semua seri">Select All</button>`
+      ? `<button type="button" class="series-toolbar-btn" data-series-action="select-all" title="Select all series">Select All</button>`
       : "";
     toolbar.innerHTML = `
-      <button type="button" class="series-toolbar-btn" data-series-action="clear" title="Kosongkan semua centang, grafik jadi kosong">Deselect All</button>
+      <button type="button" class="series-toolbar-btn" data-series-action="clear" title="Uncheck everything (the chart becomes empty)">Deselect All</button>
       ${topBtns}
       ${selectAllBtn}
       <span class="series-toolbar-count muted"></span>
-      <input type="search" class="series-toolbar-search" placeholder="Cari transaksi...">
+      <input type="search" class="series-toolbar-search" placeholder="Search transactions...">
     `;
     wrap.before(toolbar);
 
@@ -355,7 +355,7 @@ function setupSeriesToolbars() {
         if (missing.length && cfg.ensureLoaded) {
           try {
             await cfg.ensureLoaded(missing);
-          } catch (e) {
+          } catch {
             // Ignore fetch errors; selection will still apply to what we have
           }
         }
@@ -368,7 +368,7 @@ function setupSeriesToolbars() {
     if (headRow) {
       const head = document.createElement("th");
       head.className = "series-pick-head";
-      head.title = "Pilih atau kosongkan semua baris di tabel ini";
+      head.title = "Select or clear all rows in this table";
       const toggleAll = document.createElement("input");
       toggleAll.type = "checkbox";
       toggleAll.dataset.seriesAction = "toggle-all";
@@ -392,7 +392,7 @@ export function refreshSeriesToolbars() {
     const selected = new Set(state.chartSelections[key] ?? []);
     toolbar.querySelector(".series-toolbar-search").value = seriesSearch.get(key) ?? "";
     const countText = maxSeries === Infinity ? `${selected.size}/${config.getAllNames().length}` : `${selected.size}/${maxSeries}`;
-    toolbar.querySelector(".series-toolbar-count").textContent = `${countText} seri`;
+    toolbar.querySelector(".series-toolbar-count").textContent = `${countText} series`;
     const rows = [...panel.querySelectorAll("table[data-table] tbody [data-series-pick]")];
     let picked = 0;
     for (const input of rows) {
@@ -418,7 +418,7 @@ function flashSeriesLimit(toolbar) {
   const key = panel?.dataset.chartSelector;
   const config = key ? chartSelectors.get(key) : null;
   const maxSeries = config?.maxSeries ?? 10;
-  count.textContent = maxSeries === Infinity ? "no limit" : `maksimal ${maxSeries} seri`;
+  count.textContent = maxSeries === Infinity ? "no limit" : `max ${maxSeries} series`;
   count.classList.add("series-toolbar-count-warn");
   setTimeout(() => {
     count.textContent = original;
@@ -430,7 +430,7 @@ function flashSeriesLimit(toolbar) {
 export function seriesPickCell(tbody, name) {
   const key = tbody.closest("[data-chart-selector]")?.dataset.chartSelector;
   const checked = key ? (state.chartSelections[key] ?? []).includes(name) : false;
-  return `<td class="series-pick-cell"><input type="checkbox" data-series-pick value="${escapeHtml(name)}"${checked ? " checked" : ""} title="Tampilkan seri ini di grafik"></td>`;
+  return `<td class="series-pick-cell"><input type="checkbox" data-series-pick value="${escapeHtml(name)}"${checked ? " checked" : ""} title="Show this series in the chart"></td>`;
 }
 
 document.addEventListener("change", async (event) => {

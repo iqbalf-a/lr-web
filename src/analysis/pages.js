@@ -153,7 +153,7 @@ export function mountTpsFilterBars(root, applyTpsFilter) {
       <button data-filter-action="apply" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
       <button data-filter-action="reset" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
       <span data-filter-count class="h-7.5 leading-7.5 text-[11px] text-muted font-mono"></span>
-      <div class="basis-full text-[11px] text-muted font-mono">Beberapa pola dipisah koma. % = wildcard, tanpa % = awalan, _ dibaca apa adanya. Ikut kalau cocok salah satu Include dan tidak cocok satu pun Exclude.</div>
+      <div class="basis-full text-[11px] text-muted font-mono">Separate multiple patterns with commas. % = wildcard, no % = prefix, _ is literal. A name is included when it matches any Include pattern and no Exclude pattern.</div>
     `;
     host.querySelector(".panel-title").after(bar);
     const input = (field) => bar.querySelector(`[data-filter-field="${field}"]`);
@@ -173,7 +173,7 @@ export function syncTpsFilterBars(root = document) {
     const filter = state.tpsFilters[key];
     bar.querySelector('[data-filter-field="include"]').value = filter.include;
     bar.querySelector('[data-filter-field="exclude"]').value = filter.exclude;
-    bar.querySelector("[data-filter-count]").textContent = state.data ? `${TPS_FILTER_COUNTS[key]()} transaksi cocok` : "";
+    bar.querySelector("[data-filter-count]").textContent = state.data ? `${TPS_FILTER_COUNTS[key]()} matching transactions` : "";
   });
 }
 
@@ -359,7 +359,7 @@ function renderRtTable(ctx, spec) {
   const tbody = outlet.querySelector(`#${spec.body}`);
   tbody.innerHTML = allRows.length
     ? renderTransactionRows(sortRows(allRows, state.sort[spec.tableKey]), tbody)
-    : `<tr><td colspan="13" class="px-3.5 py-3 text-left muted">${query ? `Tidak ada transaksi yang cocok dengan "${query}".` : "Belum ada data response time di rentang ini. Load result atau perlebar rentang waktu."}</td></tr>`;
+    : `<tr><td colspan="13" class="px-3.5 py-3 text-left muted">${query ? `No transactions match "${query}".` : "No response time data in this range yet. Load a result or widen the time range."}</td></tr>`;
 
   const btn = outlet.querySelector(`#${spec.btn}`);
   btn.hidden = allRows.length === 0;
@@ -560,7 +560,7 @@ const rpsOverall = {
   },
 };
 
-const SITE_SCOPE_BUTTON = (id, label) => `<button id="${id}" type="button" hidden class="panel-action-btn h-6 px-2.25 border border-line rounded-[3px] bg-raised text-muted text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer font-mono">Show All</button>`;
+const SITE_SCOPE_BUTTON = (id) => `<button id="${id}" type="button" hidden class="panel-action-btn h-6 px-2.25 border border-line rounded-[3px] bg-raised text-muted text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer font-mono">Show All</button>`;
 
 // CPU dan Memory dipisah jadi dua halaman, jadi keduanya dibuat dari factory yang sama: selector
 // seri, pattern, dan kunci state untuk tiap metrik hanya berbeda di parameter ini.
@@ -618,7 +618,7 @@ const lgHealth = {
   key: "lg-health",
   title: "Load Generator Summary",
   template: () => section("Load Generator Summary (Table)", `<div class="panel overflow-hidden border border-line bg-raised rounded-[3px]">
-    ${titleRow(`<span>Load Generator Summary (Table)</span><span class="muted normal-case">Status "Periksa" jika Max CPU atau Memory &ge; 80%</span>`)}
+    ${titleRow(`<span>Load Generator Summary (Table)</span><span class="muted normal-case">Status "Check" when Max CPU or Memory &ge; 80%</span>`)}
     ${dataTable(`data-table="lgHealth"`, LG_HEAD, "lgHealthBody")}
   </div>`),
   init(ctx) {
@@ -664,8 +664,8 @@ const errors = {
     ${titleRow(`<span>Errors (Chart + Table)</span><span class="muted normal-case">errors per bucket <span id="errorGranularityLabel"></span></span><span id="errorRowsLabel" class="muted normal-case"></span>`)}
     <div class="flex flex-wrap items-end gap-2.5 px-4 pt-2.5">
       <div class="flex-1 min-w-80">
-        <label for="errorDbPath" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">SqliteDb.db path (file atau folder)</label>
-        <input id="errorDbPath" placeholder="C:\\path\\to\\SqliteDb.db  (kosong = cari dari folder result)" spellcheck="false" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
+        <label for="errorDbPath" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">SqliteDb.db path (file or folder)</label>
+        <input id="errorDbPath" placeholder="C:\\path\\to\\SqliteDb.db  (empty = search the result folder)" spellcheck="false" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
       </div>
       <button id="loadErrorDbBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Load Errors</button>
     </div>
@@ -679,7 +679,7 @@ const errors = {
         <select id="errorCodeFilter" class="w-full h-7.5 px-1.5 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-mono"><option value="">All</option></select>
       </div>
       <div class="flex-1 min-w-55">
-        <label for="errorMessageFilter" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Cari Pesan</label>
+        <label for="errorMessageFilter" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Search Message</label>
         <input id="errorMessageFilter" type="text" placeholder="HTTP Status-Code=500" spellcheck="false" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
       </div>
       <div style="width: 96px;">
@@ -693,7 +693,7 @@ const errors = {
       <button id="applyErrorFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
       <button id="resetErrorFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
     </div>
-    <div id="errorInfo" class="px-4 pt-2 text-[11px] text-muted break-all font-mono">Isi path SqliteDb.db lalu klik Load Errors, atau load result untuk mencarinya otomatis.</div>
+    <div id="errorInfo" class="px-4 pt-2 text-[11px] text-muted break-all font-mono">Enter the SqliteDb.db path and click Load Errors, or load a result to find it automatically.</div>
     ${chartWrap("errorsChart")}
     <div class="overflow-auto max-h-[560px]">
       <table data-table="errors" class="w-full border-collapse text-[12.5px] font-mono">

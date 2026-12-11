@@ -47,7 +47,7 @@ export function startLoadingOverlay(title, progressToken, share = 1) {
   els.title.textContent = title;
   els.overlay.hidden = false;
   document.body.classList.add("transaction-modal-open");
-  setProgress(0, "Menyiapkan...");
+  setProgress(0, "Preparing...");
   els.elapsed.textContent = "0.0s";
   elapsedTimer = setInterval(() => {
     els.elapsed.textContent = `${((Date.now() - startedAt) / 1000).toFixed(1)}s`;

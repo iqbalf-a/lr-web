@@ -152,7 +152,7 @@ describe("web_reg_save_param_json: nilai & atribut", () => {
 describe("web_reg_save_param_json: tidak ketemu / bukan JSON", () => {
   it("NotFound=Error (default): step gagal (perilaku S5) dan lempar", async () => {
     api.web_reg_save_param_json("ParamName=hilang", "QueryString=$.tidakAda", "LAST");
-    await expect(get()).rejects.toThrow(/hilang.*tidak ditemukan/);
+    await expect(get()).rejects.toThrow(/hilang.*not found/);
     expect(steps()[0].error).toMatch(/\$\.tidakAda/);
   });
 
@@ -165,7 +165,7 @@ describe("web_reg_save_param_json: tidak ketemu / bukan JSON", () => {
 
   it("body bukan JSON valid: diperlakukan sebagai tidak ketemu (Error / Warning)", async () => {
     api.web_reg_save_param_json("ParamName=p", "QueryString=$.a", "LAST");
-    await expect(api.web_url("teks", `URL=${BASE}/not-json`, "LAST")).rejects.toThrow(/bukan JSON/);
+    await expect(api.web_url("teks", `URL=${BASE}/not-json`, "LAST")).rejects.toThrow(/not valid JSON/);
 
     api.web_reg_save_param_json("ParamName=p", "QueryString=$.a", "NotFound=Warning", "LAST");
     expect(await api.web_url("teks", `URL=${BASE}/not-json`, "LAST")).toBe(0);
@@ -203,16 +203,16 @@ describe("NotFound untuk web_reg_save_param / regexp / web_reg_find (pola pollin
     expect(steps()[0].error).toBeNull();
 
     api.web_reg_find("Text=tidak-ada-teks-ini", "LAST");
-    await expect(get()).rejects.toThrow(/tidak ditemukan/);
+    await expect(get()).rejects.toThrow(/not found/);
   });
 });
 
 describe("web_reg_save_param_json: registrasi tidak valid", () => {
   it("QueryString dengan sintaks tidak didukung -> error jelas (lempar, atau return 1 dengan continueOnError)", () => {
-    expect(() => api.web_reg_save_param_json("ParamName=x", "QueryString=$.a[?(@.b>1)]", "LAST")).toThrow(/tidak didukung/);
+    expect(() => api.web_reg_save_param_json("ParamName=x", "QueryString=$.a[?(@.b>1)]", "LAST")).toThrow(/not supported/);
     env.ctx.runOptions.continueOnError = true;
     expect(api.web_reg_save_param_json("ParamName=x", "QueryString=$.a[?(@.b>1)]", "LAST")).toBe(1);
-    expect(env.logs.some(([level, msg]) => level === "error" && /web_reg_save_param_json gagal/.test(msg))).toBe(true);
+    expect(env.logs.some(([level, msg]) => level === "error" && /web_reg_save_param_json failed/.test(msg))).toBe(true);
   });
 
   it("ParamName / QueryString wajib", () => {

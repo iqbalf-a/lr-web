@@ -90,7 +90,7 @@ export function run(input, options = {}) {
 
   const { content: output, txRenamed } = processContent(input);
   const log = txRenamed > 0
-    ? [`Transaksi: ${txRenamed} di-rename`]
-    : ["Tidak ada perubahan — file sudah dalam format yang benar."];
+    ? [`Transactions renamed: ${txRenamed}`]
+    : ["No changes: the file is already in the correct format."];
   return { output, log };
 }

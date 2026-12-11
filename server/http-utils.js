@@ -52,7 +52,7 @@ export async function readJsonBody(req, { limit = JSON_LIMIT_BYTES } = {}) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error("Body bukan JSON yang valid.");
+    throw new Error("The request body is not valid JSON.");
   }
 }
 

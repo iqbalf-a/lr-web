@@ -3,7 +3,7 @@
  */
 
 import { subscribe, getState } from "../store.js";
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 
 /** @type {HTMLElement|null} */
 let root = null;
@@ -48,7 +48,7 @@ function formatTime(ts) {
 function rowHtml(entry) {
   const location = entry.file ? `${entry.file}:${entry.line ?? ""}` : "";
   const hidden = !visibleLevels[entry.level] ? " hidden" : "";
-  return `<div class="log-row grid grid-cols-[84px_104px_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-0.5 hover:bg-surface ${getLevelColor(entry.level)}${hidden}" data-level="${entry.level}"><span class="font-mono text-[11px] tabular-nums text-dim">${formatTime(entry.ts)}</span><span class="truncate font-mono text-[11px] text-muted" title="${escapeHtml(location)}">${escapeHtml(location)}</span><span class="text-[12px] leading-snug [overflow-wrap:anywhere]"><span class="mr-1 inline-block w-3 text-center">${getLevelIcon(entry.level)}</span>${escapeHtml(entry.msg)}</span></div>`;
+  return `<div class="log-row grid grid-cols-[84px_minmax(0,1fr)] @[34rem]:grid-cols-[84px_104px_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-0.5 hover:bg-surface ${getLevelColor(entry.level)}${hidden}" data-level="${entry.level}"><span class="font-mono text-[11px] tabular-nums text-dim">${formatTime(entry.ts)}</span><span class="truncate font-mono text-[11px] text-muted" title="${escapeHtml(location)}">${escapeHtml(location)}</span><span class="col-span-2 @[34rem]:col-span-1 text-[12px] leading-snug [overflow-wrap:anywhere]"><span class="mr-1 inline-block w-3 text-center">${getLevelIcon(entry.level)}</span>${escapeHtml(entry.msg)}</span></div>`;
 }
 
 function render() {
@@ -137,7 +137,7 @@ export function createLogPanel(container) {
           Auto-scroll
         </label>
       </div>
-      <div id="content" class="min-h-0 flex-1 overflow-y-auto py-1"></div>
+      <div id="content" class="@container min-h-0 flex-1 overflow-y-auto py-1"></div>
     </div>
   `;
   contentEl = root.querySelector("#content");

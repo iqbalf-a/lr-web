@@ -1,5 +1,6 @@
 /**
- * src/utils/html.js — util escape HTML untuk nilai yang masuk ke innerHTML.
+ * src/shared/html.js — satu-satunya util escape HTML (VuGen, Analysis, shell) untuk nilai
+ * yang masuk ke innerHTML.
  */
 
 /** @type {Record<string, string>} */

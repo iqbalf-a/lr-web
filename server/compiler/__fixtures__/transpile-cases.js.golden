@@ -8,14 +8,17 @@ export function __bind(vu) {
 }
 
 async function __at(file, line, vars) {
+  if (!__vu) return;
   return __vu.__at(file, line, vars);
 }
 
 function __unsupported(raw, file, line) {
+  if (!__vu) return null;
   return __vu.__unsupported(raw, file, line);
 }
 
 function __unsupportedCall(name, file, line) {
+  if (!__vu) return null;
   return __vu.__unsupportedCall(name, file, line);
 }
 

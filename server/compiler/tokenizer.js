@@ -210,7 +210,7 @@ function tokenizeInternal(source) {
       const raw = close === -1 ? source.slice(index) : source.slice(index, close + 2);
       advanceLines(raw);
       if (close === -1) {
-        warnings.push({ line, col: col(), message: "Komentar /* tidak ditutup." });
+        warnings.push({ line, col: col(), message: "Unclosed /* comment." });
         index = source.length;
       } else {
         index = close + 2;
@@ -278,7 +278,7 @@ function tokenizeInternal(source) {
       }
 
       if (!terminated) {
-        warnings.push({ line: startLine, col: startCol, message: `Literal ${quote} tidak ditutup.` });
+        warnings.push({ line: startLine, col: startCol, message: `Unclosed ${quote} literal.` });
       }
 
       emit({
@@ -352,7 +352,7 @@ function tokenizeInternal(source) {
     if (punct) {
       index += punct.length;
     } else {
-      warnings.push({ line: startLine, col: startCol, message: `Karakter tidak dikenal: ${JSON.stringify(char)}` });
+      warnings.push({ line: startLine, col: startCol, message: `Unknown character: ${JSON.stringify(char)}` });
       index += 1;
     }
 

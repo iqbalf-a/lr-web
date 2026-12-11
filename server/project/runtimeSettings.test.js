@@ -39,6 +39,8 @@ describe("parseRuntimeSettings", () => {
       keepAliveTimeout: 600,
       pageDownloadTimeout: 600,
       httpErrorsAsWarnings: false,
+      // CFG tidak punya BrowserUserAgent/BrowserAcceptLanguage: header browser tetap default.
+      browserHeaders: RUNTIME_DEFAULTS.browserHeaders,
     });
   });
 

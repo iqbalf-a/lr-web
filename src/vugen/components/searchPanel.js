@@ -4,6 +4,8 @@
  * Multi-file results are grouped by file with sticky headers.
  */
 
+import { escapeHtml } from "../../shared/html.js";
+
 /**
  * @param {HTMLElement} container
  * @returns {{
@@ -61,14 +63,10 @@ export function createSearchPanel(container) {
 
   let _goTo = null;
 
-  function _escHtml(s) {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
   function _highlight(lineText, colStart, colEnd) {
-    const before = _escHtml(lineText.slice(0, colStart));
-    const match  = _escHtml(lineText.slice(colStart, colEnd));
-    const after  = _escHtml(lineText.slice(colEnd));
+    const before = escapeHtml(lineText.slice(0, colStart));
+    const match  = escapeHtml(lineText.slice(colStart, colEnd));
+    const after  = escapeHtml(lineText.slice(colEnd));
     return `${before}<mark class="sp-mark">${match}</mark>${after}`;
   }
 
@@ -118,7 +116,7 @@ export function createSearchPanel(container) {
         }).join("");
         return `
           <div class="sp-file-header sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface px-2.5 py-1">
-            <span class="min-w-0 flex-1 truncate font-mono text-[10px] text-info-muted" title="${_escHtml(filePath)}">${_escHtml(fileName)}</span>
+            <span class="min-w-0 flex-1 truncate font-mono text-[10px] text-info-muted" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
             <span class="shrink-0 text-[10px] text-dim">${rows.length}</span>
           </div>
           ${rowsHtml}

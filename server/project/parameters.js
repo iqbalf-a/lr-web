@@ -271,7 +271,7 @@ export async function loadParameters(scriptDir, files) {
       datCache.set(relPath, cols);
       return cols;
     } catch (error) {
-      warnings.push(`Gagal membaca file parameter ${relPath}: ${error.message}`);
+      warnings.push(`Failed to read parameter file ${relPath}: ${error.message}`);
       datCache.set(relPath, null);
       return null;
     }
@@ -294,7 +294,7 @@ export async function loadParameters(scriptDir, files) {
     try {
       prmText = await fs.readFile(path.join(scriptDir, ...prmFile.path.split("/")), "utf8");
     } catch (error) {
-      warnings.push(`Gagal membaca file konfigurasi ${prmFile.path}: ${error.message}`);
+      warnings.push(`Failed to read configuration file ${prmFile.path}: ${error.message}`);
       continue;
     }
 
@@ -416,7 +416,7 @@ export async function loadParameters(scriptDir, files) {
       if (paramsByName.has(col.name)) {
         const prevSrc = paramsByName.get(col.name);
         const srcLabel = prevSrc && typeof prevSrc === "string" ? prevSrc : prevSrc?.file ?? "sumber lain";
-        warnings.push(`Parameter "${col.name}" di ${datPath} diabaikan; sudah dibaca dari ${srcLabel}.`);
+        warnings.push(`Parameter "${col.name}" in ${datPath} ignored; already read from ${srcLabel}.`);
         continue;
       }
       paramsByName.set(col.name, datPath);

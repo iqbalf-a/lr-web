@@ -11,7 +11,7 @@
  */
 
 import { getState, subscribe } from "../store.js";
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { paramsAtEnd, paramsAtStep, sortByName } from "../utils/params.js";
 import { copyText } from "../utils/clipboard.js";
 

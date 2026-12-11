@@ -41,6 +41,6 @@ export function run(input, options = {}) {
 
   const log = changed > 0
     ? [`Param: {${param}}`, `Web request diubah: ${changed}`]
-    : ["Tidak ada web request yang ditemukan (web_url, web_custom_request, dll)."];
+    : ["No web requests found (web_url, web_custom_request, etc.)."];
   return { output: result.join(""), log };
 }

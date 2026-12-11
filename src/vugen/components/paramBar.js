@@ -1,4 +1,4 @@
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 
 /**
  * Bar di atas editor saat file `.dat` aktif: Select next row, Update value on dan When out of values

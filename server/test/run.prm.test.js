@@ -90,7 +90,7 @@ describe("SelectNextRow=Sequential + OutOfRangePolicy=Abort", () => {
     const result = await run.done;
     expect(result.status).toBe("failed");
     expect(result.steps).toHaveLength(2); // hanya 2 iterasi jalan
-    expect(result.log.some((e) => /kehabisan nilai.*Abort/i.test(e.msg))).toBe(true);
+    expect(result.log.some((e) => /ran out of values.*Abort/i.test(e.msg))).toBe(true);
   }, 30000);
 });
 

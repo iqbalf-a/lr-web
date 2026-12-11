@@ -217,7 +217,7 @@ function advanceParameterFiles() {
           case "Continue":
             continue; // tetap di nilai terakhir
           case "Abort":
-            throw new Error(`Parameter "${name}" kehabisan nilai unik (${n} baris, OutOfRangePolicy=Abort)`);
+            throw new Error(`Parameter "${name}" ran out of unique values (${n} rows, OutOfRangePolicy=Abort)`);
           default: // Cycle
             param.usedIndices.clear();
             nextIndex = 0;
@@ -233,7 +233,7 @@ function advanceParameterFiles() {
           case "Continue":
             continue; // tetap di nilai terakhir
           case "Abort":
-            throw new Error(`Parameter "${name}" kehabisan nilai (${n} baris, OutOfRangePolicy=Abort)`);
+            throw new Error(`Parameter "${name}" ran out of values (${n} rows, OutOfRangePolicy=Abort)`);
           default: // Cycle
             nextIndex = 0;
         }

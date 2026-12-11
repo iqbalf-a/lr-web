@@ -136,8 +136,8 @@ export async function startRun({ scriptDir, options = {}, profile = "_" }) {
       await saveRun(cacheDir, runId, runResult);
       await pruneOldRuns(cacheDir, runId);
     } catch (error) {
-      addLog(runResult, { level: "error", msg: `Gagal menyimpan run: ${error.message}` });
-      emit("log", { level: "error", msg: `Gagal menyimpan run: ${error.message}` });
+      addLog(runResult, { level: "error", msg: `Failed to save run: ${error.message}` });
+      emit("log", { level: "error", msg: `Failed to save run: ${error.message}` });
     }
 
     emit("done", { runId, status, params: runResult.params });
@@ -148,7 +148,7 @@ export async function startRun({ scriptDir, options = {}, profile = "_" }) {
   }
 
   if (unusedParameters.length > 0) {
-    const msg = `Parameter dari .dat tidak dipakai script (tidak dirujuk {nama}), dilewati: ${unusedParameters.map((p) => `${p.name} (${p.file})`).join(", ")}`;
+    const msg = `Parameters from .dat not used by the script (no {name} reference), skipped: ${unusedParameters.map((p) => `${p.name} (${p.file})`).join(", ")}`;
     addLog(runResult, { level: "info", msg });
     emit("log", { level: "info", msg });
   }

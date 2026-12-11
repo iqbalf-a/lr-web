@@ -40,7 +40,7 @@ async function transactions(req, res, url) {
   let cached, start, end, limit, offset, namePrefix, nameFilter, order;
   if (req.method === "POST") {
     const body = await readJsonBody(req);
-    if (!body.session) throw new Error("Parameter session wajib diisi.");
+    if (!body.session) throw new Error("The session parameter is required.");
     cached = await loadSessionMetadata(body.session, req.profile);
     ({ start, end, limit, offset, namePrefix, order } = body);
     nameFilter = normalizeNameFilter(body.nameFilter);
@@ -133,6 +133,6 @@ const HANDLERS = {
 /** Ambil handler query Analysis berdasarkan nama endpoint (tanpa `/api/`). */
 export function handleAnalysisRoute(name) {
   const handler = HANDLERS[name];
-  if (!handler) throw new Error(`Analysis route tidak dikenal: ${name}`);
+  if (!handler) throw new Error(`Unknown analysis route: ${name}`);
   return handler;
 }

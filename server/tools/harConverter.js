@@ -15,12 +15,6 @@ export function run(input, options = {}) {
 
   const SKIP_CACHED = false;
 
-  const SKIP_HEADERS = new Set([
-    "host", "content-length", "connection", "accept-encoding",
-    "transfer-encoding", "upgrade-insecure-requests",
-    "cookie", "user-agent", "accept", "accept-language",
-  ]);
-
   const CUSTOM_HEADERS = new Set([
     "authorization", "x-csrf-token", "x-requested-with",
     "x-api-key", "x-auth-token",
@@ -292,11 +286,11 @@ export function run(input, options = {}) {
 
   let har;
   try { har = JSON.parse(input); }
-  catch (e) { return { output: "", log: [`ERROR: input bukan JSON valid — ${e.message}`] }; }
+  catch (e) { return { output: "", log: [`ERROR: input is not valid JSON: ${e.message}`] }; }
 
   const entries = har?.log?.entries ?? [];
-  if (!entries.length) return { output: "", log: ["ERROR: tidak ada entries di dalam HAR."] };
+  if (!entries.length) return { output: "", log: ["ERROR: the HAR has no entries."] };
 
   const { output, count, previewEntries } = convert(entries);
-  return { output, log: [`BP: ${BP_NAME}`, `Step: ${STEP_NUM}`, `Entries diproses: ${count} dari ${entries.length}`], entries: previewEntries };
+  return { output, log: [`BP: ${BP_NAME}`, `Step: ${STEP_NUM}`, `Entries processed: ${count} of ${entries.length}`], entries: previewEntries };
 }

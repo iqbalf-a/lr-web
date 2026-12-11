@@ -78,7 +78,7 @@ export function run(input, options = {}) {
     if (!txMap.size) return { content, txRenamed: 0, webRenamed: 0 };
 
     const lines = content.split(/(?<=\n)/);
-    let currentTxOld = null, currentTxNew = null, stepNumStr = null;
+    let currentTxNew = null, stepNumStr = null;
     let webCounter = 0, txRenamed = 0, webRenamed = 0;
     const result = [];
 
@@ -90,7 +90,7 @@ export function run(input, options = {}) {
         const m = line.match(re);
         if (m) {
           const oldName = m[2]; const newName = txMap.get(oldName) ?? oldName;
-          currentTxOld = oldName; currentTxNew = newName;
+          currentTxNew = newName;
           const sn = newName.match(/_(\d+)_/); stepNumStr = sn ? sn[1].padStart(2, "0") : "00";
           webCounter = 0;
           if (oldName !== newName) txRenamed++;
@@ -101,7 +101,7 @@ export function run(input, options = {}) {
         const m = line.match(re);
         if (m && /^BP\d+/i.test(m[2])) {
           const oldName = m[2]; const newName = txMap.get(oldName) ?? oldName;
-          currentTxOld = oldName; currentTxNew = newName;
+          currentTxNew = newName;
           const sn = newName.match(/_(\d+)_/); stepNumStr = sn ? sn[1].padStart(2, "0") : "00";
           webCounter = 0;
           if (oldName !== newName) txRenamed++;
@@ -114,7 +114,7 @@ export function run(input, options = {}) {
         if (!m) { m = line.match(reUQ); re = reUQ; }
         if (m && /^BP\d+/i.test(m[2])) {
           const oldName = m[2]; const newName = txMap.get(oldName) ?? oldName;
-          currentTxOld = oldName; currentTxNew = newName;
+          currentTxNew = newName;
           const sn = newName.match(/_(\d+)_/); stepNumStr = sn ? sn[1].padStart(2, "0") : "00";
           webCounter = 0;
           if (oldName !== newName) txRenamed++;
@@ -129,7 +129,7 @@ export function run(input, options = {}) {
             const newName = currentTxNew ?? txMap.get(oldName) ?? oldName;
             result.push(line.replace(re, `$1${newName}$3`));
           } else { result.push(line); }
-          currentTxOld = currentTxNew = stepNumStr = null; continue;
+          currentTxNew = stepNumStr = null; continue;
         }
       }
       { const re = /(lr_get_transaction_status\s*\(\s*")([^"]+)(")/;
@@ -176,10 +176,10 @@ export function run(input, options = {}) {
 
   const bpNum = options.bpOverride || detectBpNum(input);
   if (!bpNum) {
-    return { output: input, log: ["ERROR: BP number tidak terdeteksi. Pastikan ada lr_start_transaction(\"BP001_...\") di dalam file."] };
+    return { output: input, log: ["ERROR: BP number not detected. Make sure the file contains lr_start_transaction(\"BP001_...\")."] };
   }
 
   const { content: output, txRenamed, webRenamed } = processContent(input, bpNum);
-  const log = [`BP: ${bpNum}`, `Transaksi: ${txRenamed} di-rename`, `Web request: ${webRenamed} di-rename`];
+  const log = [`BP: ${bpNum}`, `Transactions renamed: ${txRenamed}`, `Web requests renamed: ${webRenamed}`];
   return { output, log };
 }

@@ -27,7 +27,7 @@
  */
 export function compileJsonPath(path) {
   const text = String(path ?? "").trim();
-  if (!text.startsWith("$")) throw new Error(`JSONPath harus diawali "$": ${JSON.stringify(path)}`);
+  if (!text.startsWith("$")) throw new Error(`JSONPath must start with "$": ${JSON.stringify(path)}`);
 
   /** @type {Segment[]} */
   const segments = [];
@@ -37,8 +37,8 @@ export function compileJsonPath(path) {
     const start = pos;
     while (pos < text.length && !/[.[\]\s]/.test(text[pos])) pos += 1;
     const name = text.slice(start, pos);
-    if (name === "") throw new Error(`JSONPath: nama properti hilang setelah posisi ${start} di ${JSON.stringify(path)}`);
-    if (name === "*") throw new Error(`JSONPath: ".*" tidak didukung; pakai "[*]" di ${JSON.stringify(path)}`);
+    if (name === "") throw new Error(`JSONPath: missing property name after position ${start} in ${JSON.stringify(path)}`);
+    if (name === "*") throw new Error(`JSONPath: ".*" is not supported; use "[*]" in ${JSON.stringify(path)}`);
     return name;
   };
 
@@ -58,8 +58,8 @@ export function compileJsonPath(path) {
 
     if (char === "[") {
       const close = findClosingBracket(text, pos);
-      if (close === UNCLOSED_QUOTE) throw new Error(`JSONPath: tanda kutip tidak ditutup di ${JSON.stringify(path)}`);
-      if (close < 0) throw new Error(`JSONPath: tanda "]" tidak ditemukan di ${JSON.stringify(path)}`);
+      if (close === UNCLOSED_QUOTE) throw new Error(`JSONPath: unclosed quote in ${JSON.stringify(path)}`);
+      if (close < 0) throw new Error(`JSONPath: missing "]" in ${JSON.stringify(path)}`);
       const inner = text.slice(pos + 1, close).trim();
       pos = close + 1;
 
@@ -73,12 +73,12 @@ export function compileJsonPath(path) {
         const conditions = parseFilterExpr(inner, path);
         segments.push({ type: "filter", conditions });
       } else {
-        throw new Error(`JSONPath: isi kurung [${inner}] tidak didukung (hanya [n], [*], ['nama'], [?(...)]) di ${JSON.stringify(path)}`);
+        throw new Error(`JSONPath: bracket content [${inner}] is not supported (only [n], [*], ['name'], [?(...)]) in ${JSON.stringify(path)}`);
       }
       continue;
     }
 
-    throw new Error(`JSONPath: karakter tak terduga "${char}" di posisi ${pos} pada ${JSON.stringify(path)}`);
+    throw new Error(`JSONPath: unexpected character "${char}" at position ${pos} in ${JSON.stringify(path)}`);
   }
 
   return segments;
@@ -109,7 +109,7 @@ function parseFilterExpr(inner, path) {
       /^@\.(\w+)\s*(==|!=|=~)\s*(?:'([^']*)'|"([^"]*)"|\/([^/]*)\/|(\S+?))$/
     );
     if (!condMatch) {
-      throw new Error(`JSONPath: kondisi filter "${condExpr}" tidak didukung di ${JSON.stringify(path)}`);
+      throw new Error(`JSONPath: filter condition "${condExpr}" is not supported in ${JSON.stringify(path)}`);
     }
     const [, property, op, sq, dq, regex, bare] = condMatch;
     const value = sq ?? dq ?? regex ?? bare ?? "";

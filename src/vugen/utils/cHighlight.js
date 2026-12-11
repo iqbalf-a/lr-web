@@ -3,7 +3,7 @@
  * Warna kelas `tok-*` didefinisikan di style.css dan mengikuti tema editor (One Dark).
  */
 
-import { escapeHtml } from "./html.js";
+import { escapeHtml } from "../../shared/html.js";
 
 const KEYWORDS = "if|else|for|while|do|switch|case|default|break|continue|return|goto|sizeof|typedef|struct|union|enum|static|const|extern|void|char|int|long|short|float|double|unsigned|signed";
 

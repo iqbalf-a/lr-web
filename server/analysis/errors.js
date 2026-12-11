@@ -68,7 +68,7 @@ async function loadDatabaseSync() {
   try {
     return (await import("node:sqlite")).DatabaseSync;
   } catch {
-    throw new Error(`Membaca SqliteDb.db butuh Node.js 22.5 atau lebih baru (sekarang ${process.version}).`);
+    throw new Error(`Reading SqliteDb.db requires Node.js 22.5 or later (current: ${process.version}).`);
   }
 }
 
@@ -80,7 +80,7 @@ async function openErrorDatabase(candidates) {
   // Header dicek sebelum apa pun menyentuh folder cache: path dari panel Errors boleh diisi bebas,
   // dan salinannya tidak seharusnya bisa dipakai menitipkan berkas sembarang.
   if (!await hasSqliteHeader(found.file)) {
-    throw new Error(`${found.file} bukan file SQLite, jadi tidak bisa dibaca sebagai SqliteDb.db.`);
+    throw new Error(`${found.file} is not an SQLite file, so it can't be read as SqliteDb.db.`);
   }
 
   const walInfo = await statFile(`${found.file}-wal`);
@@ -175,11 +175,11 @@ function get(db, sql, values = {}) {
 // Tanpa result, elapsed dihitung dari error pertama dan granularity dipilih dari rentang errornya.
 export async function queryErrors(session, options = {}) {
   const progress = options.progress ?? { phase() {}, set() {} };
-  progress.phase("Mencari SqliteDb.db...", 0, 15);
+  progress.phase("Looking for SqliteDb.db...", 0, 15);
   const result = session?.result;
   const candidates = options.dbPath ? explicitPaths(options.dbPath) : result ? candidatePaths(result.resultDir) : [];
-  if (!candidates.length) throw new Error("Isi path SqliteDb.db, atau load result dulu untuk mencarinya otomatis.");
-  progress.phase("Menyalin database ke cache...", 15, 45);
+  if (!candidates.length) throw new Error("Enter the SqliteDb.db path, or load a result first to find it automatically.");
+  progress.phase("Copying database to cache...", 15, 45);
   const opened = await openErrorDatabase(candidates);
   if (!opened) return { available: false, searched: candidates };
   const { db, source } = opened;
@@ -191,7 +191,7 @@ export async function queryErrors(session, options = {}) {
   }
   if (!hasMainTable) {
     await discardCopy(source);
-    throw new Error(`${source} bukan SqliteDb.db LoadRunner (tabel Main tidak ada).`);
+    throw new Error(`${source} is not a LoadRunner SqliteDb.db (table Main is missing).`);
   }
 
   const values = { ":base": elapsedBase(db, Number(result?.scenario?.startTime)) };
@@ -219,7 +219,7 @@ export async function queryErrors(session, options = {}) {
   }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
-  progress.phase("Menghitung ringkasan error...", 45, 65);
+  progress.phase("Summarizing errors...", 45, 65);
   const totals = get(db, `SELECT COUNT(*) AS errors, COUNT(DISTINCT m.Message_ID) AS messages,
       COUNT(DISTINCT m.Vuser_ID) AS vusers, COUNT(DISTINCT m.Script_ID) AS scripts,
       MIN(${ELAPSED}) AS firstSeconds, MAX(${ELAPSED}) AS lastSeconds
@@ -251,7 +251,7 @@ export async function queryErrors(session, options = {}) {
     ${FROM_MAIN} ${whereSql}
     GROUP BY elapsedSeconds, m.Script_ID ORDER BY elapsedSeconds`, { ...values, ":granularity": granularity });
 
-  progress.phase("Menyiapkan pilihan filter...", 85, 100);
+  progress.phase("Preparing filter options...", 85, 100);
   // Pilihan dropdown sengaja tidak ikut difilter supaya daftar script/error tetap lengkap.
   const scripts = all(db, `SELECT m.Script_ID AS id, ${SCRIPT_NAME} AS name, COUNT(*) AS count
     FROM Main m LEFT JOIN Scripts s ON s.Script_ID = m.Script_ID

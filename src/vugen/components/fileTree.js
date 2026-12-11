@@ -1,4 +1,4 @@
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { fileTitle, groupFiles } from "../utils/fileGroups.js";
 
 /**

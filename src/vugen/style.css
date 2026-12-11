@@ -83,12 +83,18 @@
   border-bottom-color: var(--color-accent);
 }
 
+/* Panel kanan punya 8 tab: dirapatkan, dan pindah ke baris kedua (bukan tersembunyi) bila sempit. */
+#panelTabBar .ui-tab {
+  height: 34px;
+  padding: 0 8px;
+}
+
 /* Badge hitungan kecil di kanan label tab */
 .ui-count {
   padding: 0 5px;
   border-radius: 8px;
   background: var(--color-raised);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   line-height: 16px;
   color: var(--color-muted);
@@ -115,7 +121,7 @@
   border: 1px solid var(--color-line);
   border-radius: 999px;
   background: var(--color-raised);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--color-fg-subtle);
 }
@@ -176,7 +182,7 @@
   padding: 0 12px;
   border-bottom: 1px solid var(--color-line);
   background: var(--color-surface);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
   color: var(--color-muted);
@@ -197,7 +203,7 @@
   height: 24px;
   padding: 0 12px 0 20px;
   overflow: hidden;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 24px;
   color: var(--color-fg-soft);
@@ -297,7 +303,7 @@
   border: 1px solid var(--color-line);
   border-radius: 3px;
   background: var(--color-raised);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--color-fg);
   outline: none;

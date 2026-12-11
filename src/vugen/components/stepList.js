@@ -12,7 +12,7 @@
  */
 
 import { getStore, subscribe } from "../store.js";
-import { escapeHtml } from "../utils/html.js";
+import { escapeHtml } from "../../shared/html.js";
 import { availableGroups, endpointParts, formatMs, groupLabel, shortPath, stepGroupOf } from "../utils/steps.js";
 
 /** @type {HTMLElement|null} */

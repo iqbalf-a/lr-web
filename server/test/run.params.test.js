@@ -70,7 +70,7 @@ describe(".dat yang tidak dipakai script", () => {
     expect(result.params.subTrans).toBeUndefined();
     expect(result.steps.flatMap((step) => step.params).some((change) => change.name === "subTrans")).toBe(false);
     expect(result.params.Host).toBeDefined(); // yang dipakai tetap dimuat
-    expect(result.log.some((entry) => /tidak dipakai script/.test(entry.msg) && /subTrans \(subTrans\.dat\)/.test(entry.msg))).toBe(true);
+    expect(result.log.some((entry) => /not used by the script/.test(entry.msg) && /subTrans \(subTrans\.dat\)/.test(entry.msg))).toBe(true);
   }, 30000);
 });
 

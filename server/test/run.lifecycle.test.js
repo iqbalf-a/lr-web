@@ -141,9 +141,10 @@ describe("routing + SSE", () => {
       expect(liveEvents).toContain("stopped");
       expect(liveEvents.at(-1)).toBe("done");
 
-      // klien terlambat: semua history ter-replay lalu stream ditutup
+      // klien terlambat: semua history ter-replay lalu stream ditutup. lineAt dan stepPending hanya
+      // dikirim live (tidak disimpan di history, lihat execute.js), jadi tidak ikut dibandingkan.
       const replay = await readSseEvents(`${base}/api/run/${runId}/events`);
-      expect(replay).toEqual(liveEvents);
+      expect(replay).toEqual(liveEvents.filter((type) => type !== "lineAt" && type !== "stepPending"));
     });
   }, 20000);
 

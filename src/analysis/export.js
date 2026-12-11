@@ -61,7 +61,7 @@ const TPS_FILTER_LABELS = {
 function tpsFilterText(key) {
   const filter = state.tpsFilters[key];
   if (!filter) return "";
-  return `Include: ${filter.include || "(semua)"}; Exclude: ${filter.exclude || "(tidak ada)"}`;
+  return `Include: ${filter.include || "(all)"}; Exclude: ${filter.exclude || "(none)"}`;
 }
 
 function rangeText(from, to, format) {
@@ -77,7 +77,7 @@ function errorFilterText() {
     filter.message && `Message: ${filter.message}`,
     (filter.start !== null || filter.end !== null) && `Time: ${filter.start !== null ? formatHms(filter.start) : "awal"} - ${filter.end !== null ? formatHms(filter.end) : "akhir"}`,
   ].filter(Boolean);
-  return parts.length ? parts.join("; ") : "(tidak ada)";
+  return parts.length ? parts.join("; ") : "(none)";
 }
 
 // Sheet pertama: isi panel Overview plus filter yang aktif saat export, supaya file yang dibuka
@@ -100,7 +100,7 @@ function overviewSheet() {
     ["Filtered Range (elapsed)", rangeText(start, end, formatHms)],
     ["Filtered Range (clock)", rangeText(start, end, formatClockAt)],
     ["Granularity (s)", int(state.appliedTpsGranularity)],
-    ["Filter Group Name", state.groupFilter || "(tidak ada)"],
+    ["Filter Group Name", state.groupFilter || "(none)"],
     ...Object.entries(TPS_FILTER_LABELS).map(([key, label]) => [`${label} Filter`, tpsFilterText(key)]),
     ["Transactions (BP)", int(state.transactions.length)],
     ["Success", int(metrics.success)],
@@ -110,7 +110,7 @@ function overviewSheet() {
     ["Avg RT (ms)", dec(metrics.avg * 1000)],
     ["Peak VUsers", int(metrics.peakVusers)],
     ...(state.errors?.available ? [["Error Filter", errorFilterText()]] : []),
-    ["Exported At", new Date().toLocaleString("id-ID")],
+    ["Exported At", new Date().toLocaleString("en-GB")],
   ];
   return { name: "Overview", columns: [col("Item", 0), col("Value", 1)], rows };
 }
@@ -200,7 +200,7 @@ export function exportTablesToXlsx() {
   const sheets = collectTableSheets();
   if (!sheets.length) return 0;
   // Tombolnya di top bar, dekat Load Result, jadi mudah terklik tanpa sengaja.
-  const summary = sheets.map((s) => `- ${s.name} (${s.rows.length} baris)`).join("\n");
+  const summary = sheets.map((s) => `- ${s.name} (${s.rows.length} rows)`).join("\n");
   if (!window.confirm(`Download ${exportFileName()}?\n\n${sheets.length} sheet:\n${summary}`)) return null;
   const url = URL.createObjectURL(buildXlsx(sheets));
   const link = document.createElement("a");

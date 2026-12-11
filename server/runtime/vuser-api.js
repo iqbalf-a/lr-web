@@ -103,7 +103,7 @@ export function lr_save_string(value, name) {
 export function lr_save_timestamp(paramName, ...attrs) {
   const { params, log } = needCtx();
   const opts = parseWebArgs(attrs);
-  if (opts.Format) log("warn", `lr_save_timestamp: atribut "Format=${opts.Format}" tidak dikenal VuGen; diabaikan`);
+  if (opts.Format) log("warn", `lr_save_timestamp: atribut "Format=${opts.Format}" is not a VuGen attribute; ignored`);
   const offset = parseInt(opts.Offset || "0", 10) || 0;
   const digits = parseInt(opts.Digits ?? opts.DIGITS ?? "13", 10) || 13;
   const nowMs = Date.now() + offset * 1000;
@@ -181,7 +181,7 @@ function advanceOccurrenceParam(name, param, params) {
     }
     if (!found) {
       if (param.outOfRangePolicy === "Continue") return;
-      if (param.outOfRangePolicy === "Abort") throw new Error(`Parameter "${name}" kehabisan nilai unik (${n} baris, OutOfRangePolicy=Abort)`);
+      if (param.outOfRangePolicy === "Abort") throw new Error(`Parameter "${name}" ran out of unique values (${n} rows, OutOfRangePolicy=Abort)`);
       param.usedIndices.clear();
       nextIndex = 0;
       param.usedIndices.add(0);
@@ -191,7 +191,7 @@ function advanceOccurrenceParam(name, param, params) {
       nextIndex = param.currentIndex + 1;
     } else {
       if (param.outOfRangePolicy === "Continue") return;
-      if (param.outOfRangePolicy === "Abort") throw new Error(`Parameter "${name}" kehabisan nilai (${n} baris, OutOfRangePolicy=Abort)`);
+      if (param.outOfRangePolicy === "Abort") throw new Error(`Parameter "${name}" ran out of values (${n} rows, OutOfRangePolicy=Abort)`);
       nextIndex = 0;
     }
   }
@@ -246,13 +246,13 @@ export function lr_unmask(masked) {
 
   // Override dari lr_unmask.json (dimuat runner saat start, null = tidak ada file)
   if (unmaskMap && Object.prototype.hasOwnProperty.call(unmaskMap, masked)) {
-    log("debug", `lr_unmask: override dari lr_unmask.json`);
+    log("debug", `lr_unmask: override from lr_unmask.json`);
     return String(unmaskMap[masked]);
   }
 
   // Algoritme dekode: hex pairs XOR posisi+1
   if (!/^[0-9a-fA-F]+$/.test(masked) || masked.length % 2 !== 0) {
-    log("warn", `lr_unmask: format tidak dikenal (bukan hex genap): "${masked.substring(0, 20)}"`);
+    log("warn", `lr_unmask: unknown format (not even-length hex): "${masked.substring(0, 20)}"`);
     return "";
   }
   let result = "";
@@ -269,7 +269,7 @@ export function lr_unmask(masked) {
     return result;
   }
 
-  log("warn", `lr_unmask: tidak bisa mendekode — algoritme mungkin berbeda dari versi LoadRunner yang dipakai. Sediakan lr_unmask.json di folder script: {"${masked}": "<password_asli>"}`);
+  log("warn", `lr_unmask: can't decode; the algorithm may differ from the LoadRunner version used. Provide lr_unmask.json in the script folder: {"${masked}": "<original_password>"}`);
   return "";
 }
 
@@ -320,7 +320,7 @@ function autoResult(transaction) {
 /** Start transaction (boleh bersarang) */
 export function lr_start_transaction(name) {
   const { transactions, transactionResults, log } = needCtx();
-  if (transactions.has(name)) log("warn", `lr_start_transaction: transaksi "${name}" sudah terbuka; dimulai ulang`);
+  if (transactions.has(name)) log("warn", `lr_start_transaction: transaction "${name}" is already open; restarted`);
   transactions.set(name, { startMs: Date.now(), failed: false, forced: null });
   transactionResults.delete(name);
   log("info", `lr_start_transaction: ${name}`);
@@ -335,7 +335,7 @@ export function lr_end_transaction(name, status = 2) {
   const c = needCtx();
   const transaction = c.transactions.get(name);
   if (!transaction) {
-    c.log("warn", `lr_end_transaction: transaksi "${name}" tidak sedang terbuka`);
+    c.log("warn", `lr_end_transaction: transaction "${name}" is not open`);
     return 1;
   }
 
@@ -360,7 +360,7 @@ function closeOpenTransactions(forceFail, reason) {
     const durationMs = Date.now() - transaction.startMs;
     const result = forceFail ? "Fail" : autoResult(transaction);
     c.transactionResults.set(name, result);
-    c.log("warn", `Transaksi "${name}" ditutup sebagai ${result} karena ${reason}`);
+    c.log("warn", `Transaction "${name}" closed as ${result} because ${reason}`);
     c.sendEvent("transaction", { iteration: c.currentIteration || 1, name, status: result, durationMs });
   }
   c.transactions.clear();
@@ -368,7 +368,7 @@ function closeOpenTransactions(forceFail, reason) {
 
 /** Dipanggil runner saat iterasi berhenti karena error: transaksi yang masih terbuka dicatat `Fail`. */
 export function __failOpenTransactions() {
-  closeOpenTransactions(true, "iterasi berhenti karena error");
+  closeOpenTransactions(true, "the iteration stopped on an error");
 }
 
 /** Dipanggil runner saat iterasi diakhiri `lr_exit`: `Fail` bila statusnya LR_FAIL, selain itu otomatis per transaksi. */
@@ -386,11 +386,11 @@ export function lr_set_transaction_status_by_name(status, name) {
   const result = explicitTransactionStatus(status);
   const transaction = transactions.get(String(name));
   if (!result) {
-    log("warn", `lr_set_transaction_status_by_name: status ${status} tidak valid (harus LR_PASS/LR_FAIL)`);
+    log("warn", `lr_set_transaction_status_by_name: invalid status ${status} (must be LR_PASS/LR_FAIL)`);
     return 1;
   }
   if (!transaction) {
-    log("warn", `lr_set_transaction_status_by_name: transaksi "${name}" tidak sedang terbuka`);
+    log("warn", `lr_set_transaction_status_by_name: transaction "${name}" is not open`);
     return 1;
   }
   transaction.forced = result;
@@ -402,7 +402,7 @@ export function lr_set_transaction_status_by_name(status, name) {
 export function lr_set_transaction_status(status) {
   const name = innermostTransaction();
   if (name === null) {
-    needCtx().log("warn", "lr_set_transaction_status: tidak ada transaksi terbuka");
+    needCtx().log("warn", "lr_set_transaction_status: no open transaction");
     return 1;
   }
   return lr_set_transaction_status_by_name(status, name);
@@ -460,7 +460,7 @@ function exitIndex(value, names) {
 export function lr_exit(mode, status = 2) {
   const c = needCtx();
   const modeIndex = exitIndex(mode, EXIT_MODE_NAMES);
-  if (modeIndex < 0) return concludeFailure("lr_exit", "", `mode tidak dikenal: ${mode}`);
+  if (modeIndex < 0) return concludeFailure("lr_exit", "", `unknown mode: ${mode}`);
   const statusIndex = Math.max(0, exitIndex(status, EXIT_STATUS_NAMES) === -1 ? 2 : exitIndex(status, EXIT_STATUS_NAMES));
 
   c.log("info", `lr_exit: ${EXIT_MODE_NAMES[modeIndex]} ${EXIT_STATUS_NAMES[statusIndex]}`);
@@ -506,10 +506,10 @@ export function web_remove_auto_header(name, ...rest) {
   const { log } = needCtx();
   for (const arg of rest) {
     if (arg === "LAST") break;
-    if (typeof arg === "string" && arg.includes("=")) log("warn", `web_remove_auto_header("${name}"): atribut ${arg.split("=")[0]} diabaikan`);
+    if (typeof arg === "string" && arg.includes("=")) log("warn", `web_remove_auto_header("${name}"): attribute ${arg.split("=")[0]} ignored`);
   }
   const removed = autoHeaders.delete(String(name).toLowerCase());
-  log("info", `web_remove_auto_header: ${name}${removed ? "" : " (tidak ada)"}`);
+  log("info", `web_remove_auto_header: ${name}${removed ? "" : " (not set)"}`);
   return 0;
 }
 
@@ -520,7 +520,7 @@ export function web_remove_auto_header(name, ...rest) {
 export function web_revert_auto_header(name) {
   const { log } = needCtx();
   const removed = autoHeaders.delete(String(name).toLowerCase());
-  log("info", `web_revert_auto_header: ${name}${removed ? "" : " (tidak ada)"}`);
+  log("info", `web_revert_auto_header: ${name}${removed ? "" : " (not set)"}`);
   return 0;
 }
 
@@ -786,10 +786,11 @@ export function web_reg_save_param_ex(...args) {
   // LB, RB, RegExp kosong = simpan seluruh isi scope; tanpa Scope eksplisit berarti ALL (header + body)
   const defaultScope = !lb && !rb && !regexp ? "ALL" : "BODY";
   let compiledRe = null;
+  let regexpError = null;
   if (regexp) {
     try { compiledRe = new RegExp(regexp, "g"); } catch (e) {
-      log("error", `web_reg_save_param_ex: RegExp tidak valid: ${e.message}`);
-      return -1;
+      regexpError = `Invalid RegExp: ${e.message}`;
+      log("error", `web_reg_save_param_ex: ${regexpError}`);
     }
   }
   const rule = {
@@ -799,12 +800,14 @@ export function web_reg_save_param_ex(...args) {
     ord: (() => { const o = String(opts.Ord || opts.ord || "1").toUpperCase(); return o === "ALL" ? "ALL" : parseInt(o, 10) || 1; })(),
     regexp,
     compiledRe,
+    regexpError,
     saveParam: opts.SaveParam || opts.saveparam || paramName,
     scope: (opts.Scope || opts.scope || defaultScope).toUpperCase(),
     notFound: notFoundMode(opts),
   };
 
   correlationRegistry.push(rule);
+  if (regexpError) return -1;
   log("info", `web_reg_save_param_ex: registered "${paramName}" ${rule.regexp ? `RegExp="${rule.regexp}"` : `LB="${rule.lb}" RB="${rule.rb}"`} Ord=${rule.ord} Scope=${rule.scope}`);
   return 0;
 }
@@ -825,10 +828,12 @@ export function web_reg_save_param_regexp(...args) {
     return -1;
   }
 
-  let compiledRe;
+  let compiledRe = null;
+  let regexpError = null;
   try { compiledRe = new RegExp(regexp, "g"); } catch (e) {
-    log("error", `web_reg_save_param_regexp: RegExp tidak valid: ${e.message}`);
-    return -1;
+    // Rule tetap didaftarkan supaya request berikutnya ditandai error (R7), bukan lolos diam-diam.
+    regexpError = `Invalid RegExp: ${e.message}`;
+    log("error", `web_reg_save_param_regexp: ${regexpError}`);
   }
   const rule = {
     name: paramName,
@@ -838,12 +843,14 @@ export function web_reg_save_param_regexp(...args) {
     group: parseInt(opts.Group || opts.group || "1", 10),
     regexp,
     compiledRe,
+    regexpError,
     scope: (opts.Scope || opts.scope || "BODY").toUpperCase(),
     saveParam: opts.SaveParam || opts.saveparam || paramName,
     notFound: notFoundMode(opts),
   };
 
   correlationRegistry.push(rule);
+  if (regexpError) return -1;
   log("info", `web_reg_save_param_regexp: registered "${paramName}" RegExp="${regexp}" Group=${rule.group} Ord=${rule.ord} Scope=${rule.scope}`);
   return 0;
 }
@@ -864,8 +871,8 @@ export function web_reg_save_param_json(...args) {
 
   const name = opts.ParamName;
   const query = opts.QueryString;
-  if (!name) return concludeFailure("web_reg_save_param_json", "", "atribut ParamName wajib");
-  if (!query) return concludeFailure("web_reg_save_param_json", "", `atribut QueryString wajib (ParamName=${name})`);
+  if (!name) return concludeFailure("web_reg_save_param_json", "", "attribute ParamName is required");
+  if (!query) return concludeFailure("web_reg_save_param_json", "", `attribute QueryString is required (ParamName=${name})`);
 
   // Substitute {param} in query before compiling so filter values like {fileNameUpload} resolve correctly.
   const resolvedQuery = substituteParams(query);
@@ -878,18 +885,18 @@ export function web_reg_save_param_json(...args) {
   }
 
   for (const key of Object.keys(opts)) {
-    if (key !== "headers" && !JSON_PARAM_ATTRIBUTES.has(key)) log("warn", `web_reg_save_param_json "${name}": atribut ${key} tidak dikenal; diabaikan`);
+    if (key !== "headers" && !JSON_PARAM_ATTRIBUTES.has(key)) log("warn", `web_reg_save_param_json "${name}": unknown attribute ${key}; ignored`);
   }
 
   const scope = String(opts.Scope ?? "BODY").toUpperCase();
-  if (scope !== "BODY" && scope !== "ALL") log("warn", `web_reg_save_param_json "${name}": Scope=${opts.Scope} belum didukung; memakai BODY`);
+  if (scope !== "BODY" && scope !== "ALL") log("warn", `web_reg_save_param_json "${name}": Scope=${opts.Scope} is not supported yet; using BODY`);
 
   let selectAll = /^yes$/i.test(opts.SelectAll ?? "");
   let ordinal = 1;
   if (opts.Ordinal !== undefined) {
     if (/^all$/i.test(opts.Ordinal)) selectAll = true;
     else if (/^[1-9]\d*$/.test(opts.Ordinal)) ordinal = Number(opts.Ordinal);
-    else log("warn", `web_reg_save_param_json "${name}": Ordinal=${opts.Ordinal} tidak valid; memakai 1`);
+    else log("warn", `web_reg_save_param_json "${name}": invalid Ordinal=${opts.Ordinal}; using 1`);
   }
 
   correlationRegistry.push({
@@ -1058,7 +1065,7 @@ function previewBody(body) {
 
 /** Pesan error request yang mudah dibaca (timeout, koneksi ditolak, dst.) */
 function describeRequestError(error, timeoutMs) {
-  if (error?.name === "AbortError") return `timeout setelah ${timeoutMs} ms`;
+  if (error?.name === "AbortError") return `timeout after ${timeoutMs} ms`;
   const code = error?.cause?.code ?? error?.code;
   const message = error instanceof Error ? error.message : String(error);
   return code && !message.includes(code) ? `${message} (${code})` : message;
@@ -1071,7 +1078,7 @@ function concludeFailure(type, name, problem) {
   const label = name ? `${type} "${name}"` : type;
   markTransactionsFailed();
   c.stepFailures = (c.stepFailures ?? 0) + 1;
-  log("error", `${label} gagal: ${problem}`);
+  log("error", `${label} failed: ${problem}`);
   if (runOptions.continueOnError) return 1; // LR_FAIL, script lanjut
   throw new Error(`${label}: ${problem}`);
 }
@@ -1152,14 +1159,18 @@ function emitFailedRequestStep({ type, name, snapshotName, method, url, headers,
 
 /**
  * Ambil nilai correlation dari body. Kembalikan { value } atau { error } (regex tidak valid).
- * @param {{ regexp: string|null, lb: string, rb: string, ord: number }} rule
+ * @param {{ regexp: string|null, regexpError?: string|null, compiledRe?: RegExp|null, lb: string, rb: string, ord: number }} rule
  * @param {string} bodyText
  */
 function extractCorrelation(rule, bodyText) {
   const ordAll = rule.ord === "ALL";
 
   if (rule.regexp) {
-    const regex = rule.compiledRe || new RegExp(rule.regexp, "g");
+    if (rule.regexpError) return { error: rule.regexpError };
+    let regex = rule.compiledRe;
+    if (!regex) {
+      try { regex = new RegExp(rule.regexp, "g"); } catch (e) { return { error: `Invalid RegExp: ${e.message}` }; }
+    }
     regex.lastIndex = 0;
     const targetOrd = ordAll ? Infinity : (rule.ord || 1);
     const targetGroup = rule.group || 1;
@@ -1230,14 +1241,14 @@ function applyJsonRule(rule, resp, bodyText, contentType, problems, hardProblems
   try {
     document = JSON.parse(bodyText || decodeBody(resp.body, contentType));
   } catch {
-    notFound("body response bukan JSON valid");
+    notFound("response body is not valid JSON");
     return;
   }
 
   const matches = queryJsonPath(document, rule.segments);
 
   if (rule.selectAll) {
-    if (matches.length === 0) return notFound(`QueryString ${rule.query} tidak ditemukan`);
+    if (matches.length === 0) return notFound(`QueryString ${rule.query} not found`);
     const previous = Number(params.get(`${rule.name}_count`)) || 0;
     for (let i = 1; i <= previous; i++) params.delete(`${rule.name}_${i}`);
     matches.forEach((value, index) => params.set(`${rule.name}_${index + 1}`, jsonValueToParam(value), JSON_SOURCE));
@@ -1247,7 +1258,7 @@ function applyJsonRule(rule, resp, bodyText, contentType, problems, hardProblems
   }
 
   if (rule.ordinal > matches.length) {
-    return notFound(`QueryString ${rule.query} tidak ditemukan${rule.ordinal > 1 ? ` (Ordinal=${rule.ordinal}, ada ${matches.length} match)` : ""}`);
+    return notFound(`QueryString ${rule.query} not found${rule.ordinal > 1 ? ` (Ordinal=${rule.ordinal}, ${matches.length} match(es))` : ""}`);
   }
   const value = jsonValueToParam(matches[rule.ordinal - 1]);
   params.set(rule.name, value, JSON_SOURCE);
@@ -1352,8 +1363,8 @@ async function handleResponse(stepName, resp, type, snapshotName) {
         log(matched ? "info" : warnOnly ? "warn" : "error", `web_reg_find: Text="${rule.text}" ${status}${rule.failOnFound ? " (Fail=Found)" : ""}`);
         if (!matched && !warnOnly) {
           hardProblems.push(rule.failOnFound
-            ? `web_reg_find: teks "${rule.text}" ditemukan (Fail=Found)`
-            : `web_reg_find: teks "${rule.text}" tidak ditemukan`);
+            ? `web_reg_find: text "${rule.text}" found (Fail=Found)`
+            : `web_reg_find: text "${rule.text}" not found`);
         }
       }
     }
@@ -1426,17 +1437,17 @@ export function web_convert_from_formatted(...args) {
   const opts = parseWebArgs(args);
 
   const target = opts.TargetParam;
-  if (opts.FormattedData === undefined) return concludeFailure("web_convert_from_formatted", "", "atribut FormattedData wajib");
-  if (!target) return concludeFailure("web_convert_from_formatted", "", "atribut TargetParam wajib");
+  if (opts.FormattedData === undefined) return concludeFailure("web_convert_from_formatted", "", "attribute FormattedData is required");
+  if (!target) return concludeFailure("web_convert_from_formatted", "", "attribute TargetParam is required");
 
   for (const key of Object.keys(opts)) {
     if (key !== "headers" && !["FormattedData", "TargetParam", "Extensions"].includes(key)) {
-      log("warn", `web_convert_from_formatted: atribut ${key} diabaikan`);
+      log("warn", `web_convert_from_formatted: attribute ${key} ignored`);
     }
   }
 
   if (!/^base64$/i.test(opts.Extensions ?? "")) {
-    log("warn", `web_convert_from_formatted: Extensions=${opts.Extensions ?? "(kosong)"} belum didukung (hanya Base64); ${target} tidak diisi`);
+    log("warn", `web_convert_from_formatted: Extensions=${opts.Extensions ?? "(empty)"} is not supported yet (Base64 only); ${target} not set`);
     return 1;
   }
 
@@ -1491,10 +1502,10 @@ export function web_set_rts_key(...args) {
   const find = (name) => entries.find(([k]) => k.toLowerCase() === name)?.[1];
   const key = find("key");
   const value = find("value");
-  if (!key) return concludeFailure("web_set_rts_key", "", 'atribut "key=" wajib');
+  if (!key) return concludeFailure("web_set_rts_key", "", 'attribute "key=" is required');
   rtsKeys.set(String(key).trim().toLowerCase(), String(value ?? "").trim());
   const effective = String(key).trim().toLowerCase() === "httperrorsaswarnings";
-  log("info", `web_set_rts_key: ${key} = ${value ?? ""}${effective ? "" : " (tidak berefek di runtime ini)"}`);
+  log("info", `web_set_rts_key: ${key} = ${value ?? ""}${effective ? "" : " (no effect in this runtime)"}`);
   return 0;
 }
 
@@ -1541,14 +1552,14 @@ export function web_set_option(...args) {
 }
 
 /** web_reg_async_attributes — no-op (async request attribution tidak dipakai di runtime ini) */
-export function web_reg_async_attributes(..._args) {
+export function web_reg_async_attributes() {
   const { log } = needCtx();
   log("info", "web_reg_async_attributes: no-op");
   return 0;
 }
 
 /** web_stop_async — no-op */
-export function web_stop_async(..._args) {
+export function web_stop_async() {
   const { log } = needCtx();
   log("info", "web_stop_async: no-op");
   return 0;
@@ -1601,7 +1612,7 @@ export async function web_js_run(...args) {
         sources.push(code);
         log("debug", `web_js_run: loaded File=${item.value}`);
       } catch (err) {
-        log("warn", `web_js_run: File=${item.value} tidak bisa dibaca: ${err.message}`);
+        log("warn", `web_js_run: File=${item.value} can't be read: ${err.message}`);
       }
     }
   }

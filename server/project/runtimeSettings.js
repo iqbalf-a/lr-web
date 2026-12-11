@@ -79,12 +79,11 @@ export function parseRuntimeSettings(text) {
   const customUA = readKey(text, SECTION, "CustomUserAgent");
   const browserUA = readKey(text, SECTION, "BrowserUserAgent");
   const acceptLang = readKey(text, SECTION, "BrowserAcceptLanguage");
-  const acceptEnc = readKey(text, SECTION, "BrowserAcceptEncoding");
   const headers = { ...RUNTIME_DEFAULTS.browserHeaders };
   const ua = useCustom === "1" ? customUA : (browserUA ?? customUA);
   if (ua) headers["user-agent"] = ua;
   if (acceptLang) headers["accept-language"] = acceptLang;
-  // accept-encoding diabaikan: http-client tidak decompress response body — server akan kirim uncompressed
+  // BrowserAcceptEncoding diabaikan: http-client tidak decompress response body — server akan kirim uncompressed
   result.browserHeaders = Object.freeze(headers);
 
   return result;

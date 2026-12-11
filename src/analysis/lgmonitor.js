@@ -59,7 +59,7 @@ function hostSummaries(start, end) {
   }
   return [...byHost.values()].map((row) => {
     const busiest = Math.max(row.cpuMax ?? 0, row.memoryMax ?? 0);
-    return { ...row, status: busiest >= LG_WARN_PERCENT ? "Periksa" : "OK" };
+    return { ...row, status: busiest >= LG_WARN_PERCENT ? "Check" : "OK" };
   });
 }
 
@@ -80,11 +80,11 @@ function lgMetricRows(metric, start, end) {
 
 function renderMetricTable(target, metric, rows, tableKey) {
   if (!graphByType(LG_GRAPH_TYPE)) {
-    target.innerHTML = `<tr><td colspan="3" class="px-3.5 py-3 text-left muted">Result ini tidak punya data Load Generator monitoring (graph ${LG_GRAPH_TYPE}).</td></tr>`;
+    target.innerHTML = `<tr><td colspan="3" class="px-3.5 py-3 text-left muted">This result has no Load Generator monitoring data (graph ${LG_GRAPH_TYPE}).</td></tr>`;
     return;
   }
   if (!rows.length) {
-    target.innerHTML = `<tr><td colspan="3" class="px-3.5 py-3 text-left muted">Tidak ada data Load Generator di rentang waktu ini. Coba perlebar rentang waktu di toolbar.</td></tr>`;
+    target.innerHTML = `<tr><td colspan="3" class="px-3.5 py-3 text-left muted">No Load Generator data in this time range. Try widening the time range in the toolbar.</td></tr>`;
     return;
   }
   target.innerHTML = sortRows(rows, state.sort[tableKey]).map((row) => `
@@ -98,11 +98,11 @@ function renderMetricTable(target, metric, rows, tableKey) {
 
 function renderHealthTable(target, rows) {
   if (!graphByType(LG_GRAPH_TYPE)) {
-    target.innerHTML = `<tr><td colspan="8" class="px-3.5 py-3 text-left muted">Result ini tidak punya data Load Generator monitoring (graph ${LG_GRAPH_TYPE}).</td></tr>`;
+    target.innerHTML = `<tr><td colspan="8" class="px-3.5 py-3 text-left muted">This result has no Load Generator monitoring data (graph ${LG_GRAPH_TYPE}).</td></tr>`;
     return;
   }
   if (!rows.length) {
-    target.innerHTML = `<tr><td colspan="8" class="px-3.5 py-3 text-left muted">Tidak ada data Load Generator di rentang waktu ini. Coba perlebar rentang waktu di toolbar.</td></tr>`;
+    target.innerHTML = `<tr><td colspan="8" class="px-3.5 py-3 text-left muted">No Load Generator data in this time range. Try widening the time range in the toolbar.</td></tr>`;
     return;
   }
   target.innerHTML = sortRows(rows, state.sort.lgHealth).map((row) => `

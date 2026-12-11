@@ -85,12 +85,12 @@ export async function handleProfilesDelete(req, res, _url, { name }) {
 }
 
 export async function handleAdminCachesGet(req, res) {
-  if (req.profile !== "admin") return sendError(res, 403, "Hanya admin yang boleh mengelola cache.");
+  if (req.profile !== "admin") return sendError(res, 403, "Only admin can manage caches.");
   sendJson(res, 200, { caches: await listCaches() });
 }
 
 export async function handleAdminCacheGet(req, res, _url, { key }) {
-  if (req.profile !== "admin") return sendError(res, 403, "Hanya admin yang boleh mengelola cache.");
+  if (req.profile !== "admin") return sendError(res, 403, "Only admin can manage caches.");
   try {
     const metadata = await loadSessionMetadata(key, "admin");
     sendJson(res, 200, { session: key, result: metadata.result, cache: { rowCount: metadata.rowCount } });
@@ -100,7 +100,7 @@ export async function handleAdminCacheGet(req, res, _url, { key }) {
 }
 
 export async function handleAdminCacheDelete(req, res, _url, { key }) {
-  if (req.profile !== "admin") return sendError(res, 403, "Hanya admin yang boleh mengelola cache.");
+  if (req.profile !== "admin") return sendError(res, 403, "Only admin can manage caches.");
   await deleteCache(key);
   sendJson(res, 200, { ok: true });
 }
