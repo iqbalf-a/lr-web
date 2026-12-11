@@ -1039,7 +1039,6 @@ async function startRunFlow(options) {
   }
 
   try {
-    followedFile = null;
     switchLeftTab("run");
     store.set({ isRunning: true, liveAt: null, pendingStep: null, isPaused: false, status: "Starting run…" });
 
@@ -1067,18 +1066,6 @@ async function startRunFlow(options) {
   }
 }
 
-let followedFile = null;
-let followChain = Promise.resolve();
-
-/** Buka tab file tempat eksekusi berada (mis. fungsi di file lain) saat run pindah file. */
-function followLiveFile(file) {
-  if (!file || file === followedFile) return;
-  followedFile = file;
-  const { project, activePath } = store.get();
-  if (file === activePath || !project?.files.some((f) => f.path === file)) return;
-  followChain = followChain.then(() => openDoc(file)).catch(() => {});
-}
-
 /** Handle SSE events */
 function handleRunEvent(event, runId, scriptPath) {
   const { type, data, ts } = event;
@@ -1102,8 +1089,9 @@ function handleRunEvent(event, runId, scriptPath) {
       break;
 
     case "lineAt":
+      // Run tidak membuka tab baru saat pindah file; penanda baris hanya tampil bila file itu
+      // sedang dibuka user (lihat activateDoc). Tab hanya dibuka saat run berhenti di breakpoint.
       store.set({ liveAt: data });
-      followLiveFile(data.file);
       break;
 
     case "step": {
