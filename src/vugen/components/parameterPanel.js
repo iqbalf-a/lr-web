@@ -55,9 +55,9 @@ function tableHtml(rows) {
   const arrow = sortDirection === "asc" ? "▲" : "▼";
   return `
     <table class="param-table w-full table-fixed border-collapse text-[11px]">
-      <thead class="sticky top-0 bg-[#1b212b] text-left text-[#7d8896]">
+      <thead class="sticky top-0 bg-raised text-left text-muted">
         <tr>
-          <th class="param-sort w-2/5 cursor-pointer select-none px-3 py-1.5 font-semibold hover:text-yellow-400" data-sort="name" title="Sort by name">Name ${arrow}</th>
+          <th class="param-sort w-2/5 cursor-pointer select-none px-3 py-1.5 font-semibold hover:text-warn" data-sort="name" title="Sort by name">Name ${arrow}</th>
           <th class="px-3 py-1.5 font-semibold">Value</th>
         </tr>
       </thead>
@@ -66,11 +66,11 @@ function tableHtml(rows) {
           .map((row) => {
             const { display, truncated } = truncateValue(row.value);
             return `
-        <tr class="param-row group relative border-t border-[#232a33] align-top hover:bg-[#161c24]">
-          <td class="param-name px-3 py-1 font-mono text-[#aab4c0] [overflow-wrap:anywhere]" title="${escapeHtml(row.hint)}">${escapeHtml(row.name)}</td>
-          <td class="param-value relative px-3 py-1 font-mono text-green-300 [overflow-wrap:anywhere]">
+        <tr class="param-row group relative border-t border-line align-top hover:bg-surface">
+          <td class="param-name px-3 py-1 font-mono text-fg-subtle [overflow-wrap:anywhere]" title="${escapeHtml(row.hint)}">${escapeHtml(row.name)}</td>
+          <td class="param-value relative px-3 py-1 font-mono text-ok [overflow-wrap:anywhere]">
             <span${truncated ? ` title="${escapeHtml(row.value)}"` : ""}>${escapeHtml(display)}</span>
-            <button class="copy-btn absolute right-2 top-1 hidden rounded px-1.5 py-0.5 text-[10px] font-medium text-[#7d8896] hover:bg-[#2a3644] hover:text-[#e6edf3] group-hover:inline-block"
+            <button class="copy-btn absolute right-2 top-1 hidden rounded px-1.5 py-0.5 text-[10px] font-medium text-muted hover:bg-line-strong hover:text-fg group-hover:inline-block"
                     data-value="${escapeHtml(row.value)}" title="Copy value">Copy</button>
           </td>
         </tr>`;
@@ -82,7 +82,7 @@ function tableHtml(rows) {
 }
 
 function emptyHtml(message) {
-  return `<div class="p-4 text-center text-[12px] text-[#5b6572]">${escapeHtml(message)}</div>`;
+  return `<div class="p-4 text-center text-[12px] text-dim">${escapeHtml(message)}</div>`;
 }
 
 /** Preview rows from parameter definitions (before any run) */
@@ -180,7 +180,7 @@ function render() {
     <div class="panel-toolbar !px-1" role="tablist">
       ${tab("vugen", "VuGen Parameters", vugen.length || defRows.length)}
       ${tab("c", "C Variables", step ? cVars.length : "–")}
-      <span class="param-scope ml-auto min-w-0 truncate pr-2 text-[11px] text-[#7d8896]" title="${escapeHtml(scope)}">${escapeHtml(scope)}</span>
+      <span class="param-scope ml-auto min-w-0 truncate pr-2 text-[11px] text-muted" title="${escapeHtml(scope)}">${escapeHtml(scope)}</span>
     </div>
     <div class="param-body flex-1 overflow-auto">${body}</div>
   `;
@@ -203,8 +203,8 @@ function render() {
       const ok = await copyText(btn.dataset.value);
       const orig = btn.textContent;
       btn.textContent = ok ? "Copied!" : "Failed";
-      if (ok) btn.classList.add("text-green-400");
-      setTimeout(() => { btn.textContent = orig; btn.classList.remove("text-green-400"); }, 1200);
+      if (ok) btn.classList.add("text-ok");
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove("text-ok"); }, 1200);
     });
   });
 }
@@ -212,7 +212,7 @@ function render() {
 export function createParameterPanel(container) {
   root = container;
   lastRenderKey = "";
-  root.innerHTML = `<div id="content" class="flex h-full flex-col bg-[#141922]"></div>`;
+  root.innerHTML = `<div id="content" class="flex h-full flex-col bg-surface"></div>`;
   contentEl = root.querySelector("#content");
 
   unsubscribe = subscribe(render);

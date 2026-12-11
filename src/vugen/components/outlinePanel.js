@@ -70,12 +70,12 @@ function renderEntries(noProject = false) {
   if (!contentEl) return;
 
   if (noProject) {
-    contentEl.innerHTML = `<div class="p-4 text-center text-[12px] text-[#5b6572]">No folder open — open a script folder to see transactions</div>`;
+    contentEl.innerHTML = `<div class="p-4 text-center text-[12px] text-dim">No folder open — open a script folder to see transactions</div>`;
     return;
   }
 
   if (entries.length === 0) {
-    contentEl.innerHTML = `<div class="p-4 text-center text-[12px] text-[#5b6572]">No lr_start_transaction found (scanned ${lastScannedCount} file${lastScannedCount === 1 ? "" : "s"})</div>`;
+    contentEl.innerHTML = `<div class="p-4 text-center text-[12px] text-dim">No lr_start_transaction found (scanned ${lastScannedCount} file${lastScannedCount === 1 ? "" : "s"})</div>`;
     return;
   }
 
@@ -88,18 +88,18 @@ function renderEntries(noProject = false) {
   const html = [...byFile.entries()].map(([filePath, rows]) => {
     const fileName = shortName(filePath);
     const rowsHtml = rows.map(e => `
-      <div class="outline-row flex cursor-pointer items-baseline gap-2 px-3 py-1 hover:bg-[#1b212b]"
+      <div class="outline-row flex cursor-pointer items-baseline gap-2 px-3 py-1 hover:bg-raised"
            data-file="${filePath.replace(/"/g, "&quot;")}" data-line="${e.line}">
-        <span class="w-9 shrink-0 text-right font-mono text-[10px] tabular-nums text-[#5b6572]">${e.line}</span>
-        <span class="min-w-0 flex-1 truncate font-mono text-[12px] text-[#c9d1d9]">${e.name}</span>
+        <span class="w-9 shrink-0 text-right font-mono text-[10px] tabular-nums text-dim">${e.line}</span>
+        <span class="min-w-0 flex-1 truncate font-mono text-[12px] text-fg-soft">${e.name}</span>
       </div>
     `).join("");
 
     return `
       <div class="outline-group">
-        <div class="sticky top-0 z-10 flex items-center gap-2 border-b border-[#232a33] bg-[#141922] px-3 py-1">
-          <span class="min-w-0 flex-1 truncate font-mono text-[11px] text-[#5b8db8]" title="${filePath.replace(/"/g, "&quot;")}">${fileName}</span>
-          <span class="shrink-0 text-[10px] text-[#5b6572]">${rows.length}</span>
+        <div class="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface px-3 py-1">
+          <span class="min-w-0 flex-1 truncate font-mono text-[11px] text-info-muted" title="${filePath.replace(/"/g, "&quot;")}">${fileName}</span>
+          <span class="shrink-0 text-[10px] text-dim">${rows.length}</span>
         </div>
         ${rowsHtml}
       </div>
@@ -118,7 +118,7 @@ function renderEntries(noProject = false) {
 }
 
 function setLoading() {
-  if (contentEl) contentEl.innerHTML = `<div class="p-4 text-center text-[12px] text-[#5b6572]">Scanning…</div>`;
+  if (contentEl) contentEl.innerHTML = `<div class="p-4 text-center text-[12px] text-dim">Scanning…</div>`;
 }
 
 async function scanProject(project) {
@@ -183,12 +183,12 @@ export function createOutlinePanel(container, { onNavigate: nav } = {}) {
   lastScannedCount = 0;
 
   root.innerHTML = `
-    <div class="flex h-full flex-col bg-[#141922]">
+    <div class="flex h-full flex-col bg-surface">
       <div class="panel-toolbar">
-        <span class="text-[12px] font-medium text-[#e6edf3]">Tx Map</span>
-        <span class="text-[11px] text-[#5b6572]">lr_start_transaction</span>
+        <span class="text-[12px] font-medium text-fg">Tx Map</span>
+        <span class="text-[11px] text-dim">lr_start_transaction</span>
         <button id="txMapRefresh" title="Rescan files"
-          class="ml-auto h-6 rounded-[3px] border border-[#232a33] px-2 text-[11px] text-[#7d8896] hover:border-[#d2a24c] hover:text-[#e6edf3]">↺</button>
+          class="ml-auto h-6 rounded-[3px] border border-line px-2 text-[11px] text-muted hover:border-accent hover:text-fg">↺</button>
       </div>
       <div id="outlineContent" class="min-h-0 flex-1 overflow-y-auto text-[12px]"></div>
     </div>

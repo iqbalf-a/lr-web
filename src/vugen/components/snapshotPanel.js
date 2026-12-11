@@ -119,7 +119,7 @@ function buildSnapshotDoc(text, withResources) {
 function mountHtmlFrame(container, text) {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "");
-  frame.className = "w-full bg-gray-900 border-0";
+  frame.className = "w-full bg-page border-0";
   frame.style.height = "480px";
   frame.srcdoc = buildSnapshotDoc(text, loadResources);
   container.replaceChildren(frame);
@@ -136,21 +136,21 @@ function renderContent(text, category, meta = {}) {
     return '<div data-html-frame></div>';
   } else if (category === "json" || category === "xml" || category === "text") {
     const pretty = category === "json" ? prettyJson(text) : category === "xml" ? prettyXml(text) : text;
-    const color = category === "json" ? "text-green-300" : category === "xml" ? "text-yellow-300" : "text-gray-300";
+    const color = category === "json" ? "text-ok" : category === "xml" ? "text-warn" : "text-fg-soft";
     const seq = currentStep?.seq;
     const isExpanded = expandedSteps.has(seq);
     const truncated = !isExpanded && pretty.length > DISPLAY_LIMIT;
     const display = truncated ? pretty.slice(0, DISPLAY_LIMIT) : pretty;
     return `<pre class="snap-code p-2 ${color} text-[11px] leading-snug overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">${escapeHtml(display)}</pre>`
-      + (truncated ? `<div class="px-2 pb-2"><button type="button" data-show-all class="text-[11px] text-[#d2a24c] hover:underline">Show all (${(pretty.length/1024).toFixed(0)} KB)…</button></div>` : "");
+      + (truncated ? `<div class="px-2 pb-2"><button type="button" data-show-all class="text-[11px] text-accent hover:underline">Show all (${(pretty.length/1024).toFixed(0)} KB)…</button></div>` : "");
   } else {
     return `
-      <div class="p-4 text-center text-gray-500">
+      <div class="p-4 text-center text-dim">
         <div class="text-xl mb-2">📦</div>
         <div>Binary content</div>
         <div class="text-sm mt-1">${escapeHtml(meta.contentType || "-")}</div>
         <div class="text-sm">${((meta.size || 0) / 1024).toFixed(1)} KB</div>
-        ${meta.truncated ? '<div class="text-red-400 text-xs mt-2">(Truncated - 5MB limit)</div>' : ''}
+        ${meta.truncated ? '<div class="text-danger text-xs mt-2">(Truncated - 5MB limit)</div>' : ''}
       </div>
     `;
   }
@@ -169,7 +169,7 @@ const copyTexts = new Map();
 function copyButton(text, label = "Copy") {
   const id = String(copyTexts.size + 1);
   copyTexts.set(id, text);
-  return `<button type="button" data-copy="${id}" class="copy-btn h-5 shrink-0 rounded-[3px] border border-[#2a3644] px-2 text-[10px] leading-none text-[#aab4c0] hover:border-[#d2a24c] hover:text-[#d2a24c]">${escapeHtml(label)}</button>`;
+  return `<button type="button" data-copy="${id}" class="copy-btn h-5 shrink-0 rounded-[3px] border border-line-strong px-2 text-[10px] leading-none text-fg-subtle hover:border-accent hover:text-accent">${escapeHtml(label)}</button>`;
 }
 
 /**
@@ -183,11 +183,11 @@ function section(title, detail, copyText, innerHtml) {
   return `
     <section class="snap-section">
       <div class="mb-1.5 flex h-5 items-center gap-2">
-        <h3 class="snap-section-title text-[11px] font-semibold uppercase tracking-wide text-[#aab4c0]">${escapeHtml(title)}</h3>
-        <span class="min-w-0 truncate text-[11px] text-[#7d8896]">${escapeHtml(detail)}</span>
+        <h3 class="snap-section-title text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">${escapeHtml(title)}</h3>
+        <span class="min-w-0 truncate text-[11px] text-muted">${escapeHtml(detail)}</span>
         <span class="ml-auto">${copyText ? copyButton(copyText) : ""}</span>
       </div>
-      <div class="overflow-hidden rounded-[3px] bg-[#1b212b]">${innerHtml}</div>
+      <div class="overflow-hidden rounded-[3px] bg-raised">${innerHtml}</div>
     </section>
   `;
 }
@@ -204,14 +204,14 @@ function headersSection(headers) {
   const count = headers && typeof headers === "object" ? Object.keys(headers).length : 0;
   const text = count > 0 ? formatHeaders(headers) : "";
   const inner = count > 0
-    ? `<pre class="snap-code p-2 text-gray-300 text-[11px] leading-snug overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] max-h-48">${escapeHtml(text)}</pre>`
-    : '<div class="p-2 text-[11px] text-gray-500">(no headers)</div>';
+    ? `<pre class="snap-code p-2 text-fg-soft text-[11px] leading-snug overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] max-h-48">${escapeHtml(text)}</pre>`
+    : '<div class="p-2 text-[11px] text-dim">(no headers)</div>';
   return section("Headers", `${count} header`, count > 0 ? text : null, inner);
 }
 
 /** Section Body: judul "Body (json)" dst., ukuran, tombol Copy (tidak untuk biner) */
 function bodySection(text, category, htmlInner, sizeText) {
-  if (text === "" && category !== "binary") return section("Body", "(empty)", null, '<div class="p-2 text-[11px] text-gray-500">No body</div>');
+  if (text === "" && category !== "binary") return section("Body", "(empty)", null, '<div class="p-2 text-[11px] text-dim">No body</div>');
   return section(`Body (${category})`, sizeText, category === "binary" ? null : displayBody(text, category), htmlInner);
 }
 
@@ -225,8 +225,8 @@ function renderRequestTab(snapReq) {
 
   const requestLine = `
     <div class="flex items-center gap-2 p-2">
-      <span class="rounded bg-blue-600 px-2 py-0.5 text-[11px] text-white">${escapeHtml(snapReq.method || '-')}</span>
-      <span class="font-mono text-[11px] text-[#aab4c0] [overflow-wrap:anywhere]">${escapeHtml(snapReq.url || '-')}</span>
+      <span class="rounded bg-info/20 px-2 py-0.5 text-[11px] text-info">${escapeHtml(snapReq.method || '-')}</span>
+      <span class="font-mono text-[11px] text-fg-subtle [overflow-wrap:anywhere]">${escapeHtml(snapReq.url || '-')}</span>
     </div>`;
 
   return `
@@ -248,12 +248,12 @@ function renderResponseTab(resp, contentHtml, category, text) {
 
   const statusLine = `
     <div class="flex items-center gap-2 p-2">
-      <span class="rounded px-2 py-0.5 text-[11px] text-white ${respStatus >= 400 ? 'bg-red-600' : 'bg-green-600'}">${escapeHtml(statusLabel(resp.status, resp.statusText))}</span>
-      <span class="text-[11px] text-[#7d8896]">${escapeHtml(resp.contentType || '-')} • ${escapeHtml(respSize)}</span>
+      <span class="rounded px-2 py-0.5 text-[11px] ${respStatus >= 400 ? 'bg-danger/20 text-danger' : 'bg-ok/20 text-ok'}">${escapeHtml(statusLabel(resp.status, resp.statusText))}</span>
+      <span class="text-[11px] text-muted">${escapeHtml(resp.contentType || '-')} • ${escapeHtml(respSize)}</span>
       ${category === 'html' ? `
         <div class="ml-auto flex items-center gap-2">
-          <button type="button" data-toggle-raw-html class="h-5 shrink-0 rounded-[3px] border px-2 text-[10px] leading-none ${showRawHtml ? 'border-[#d2a24c] text-[#d2a24c]' : 'border-[#2a3644] text-[#aab4c0] hover:border-[#d2a24c] hover:text-[#d2a24c]'}">${showRawHtml ? 'Rendered' : 'Raw'}</button>
-          ${!showRawHtml ? `<label class="flex cursor-pointer items-center gap-1 text-[11px] text-gray-400"><input type="checkbox" data-load-resources class="accent-blue-500" ${loadResources ? 'checked' : ''}> Load resources</label>` : ''}
+          <button type="button" data-toggle-raw-html class="h-5 shrink-0 rounded-[3px] border px-2 text-[10px] leading-none ${showRawHtml ? 'border-accent text-accent' : 'border-line-strong text-fg-subtle hover:border-accent hover:text-accent'}">${showRawHtml ? 'Rendered' : 'Raw'}</button>
+          ${!showRawHtml ? `<label class="flex cursor-pointer items-center gap-1 text-[11px] text-muted"><input type="checkbox" data-load-resources class="accent-accent" ${loadResources ? 'checked' : ''}> Load resources</label>` : ''}
         </div>` : ''}
     </div>`;
 
@@ -313,8 +313,8 @@ function renderRawTab(snapReq, bodyText) {
 
   return `
     <div class="space-y-4">
-      ${section("Raw Request", "", rawRequest, rawPre(rawRequest, "text-green-300"))}
-      ${section("Raw Response", "", rawResponse, rawPre(rawResponse, "text-yellow-300"))}
+      ${section("Raw Request", "", rawRequest, rawPre(rawRequest, "text-ok"))}
+      ${section("Raw Response", "", rawResponse, rawPre(rawResponse, "text-warn"))}
     </div>
   `;
 }
@@ -386,16 +386,16 @@ async function renderSnapshot() {
   ].filter(Boolean).join(" · ");
 
   root.innerHTML = `
-    <div class="flex h-full flex-col bg-[#141922]">
+    <div class="flex h-full flex-col bg-surface">
       <!-- Header: baris 1 = #nomor + method + path; baris 2 = nama step, Snapshot=, iterasi, file:baris; lalu tab -->
-      <div class="shrink-0 border-b border-[#232a33]">
+      <div class="shrink-0 border-b border-line">
         <div class="snapshot-title flex min-w-0 items-center gap-2 px-3 pt-2.5">
-          <span class="snapshot-number shrink-0 font-semibold text-[#d2a24c]">#${escapeHtml(snap.number)}</span>
-          ${snapMethod ? `<span class="shrink-0 rounded-[3px] bg-[#1b212b] px-1.5 py-0.5 font-mono text-[10px] text-[#aab4c0]">${escapeHtml(snapMethod)}</span>` : ""}
-          <span class="snapshot-path min-w-0 flex-1 truncate text-[13px] font-medium text-[#e6edf3]" title="${escapeHtml(snapPath)}">${escapeHtml(snapPath)}</span>
-          ${snap.duplicate ? `<span class="snapshot-duplicate shrink-0 rounded-[3px] border border-[#2a3644] px-1.5 py-0.5 font-mono text-[10px] text-[#aab4c0]" title="call ${escapeHtml(snap.duplicate.index)} of ${escapeHtml(snap.duplicate.total)} for this endpoint">${escapeHtml(snap.duplicate.index)}/${escapeHtml(snap.duplicate.total)}</span>` : ""}
+          <span class="snapshot-number shrink-0 font-semibold text-accent">#${escapeHtml(snap.number)}</span>
+          ${snapMethod ? `<span class="shrink-0 rounded-[3px] bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-subtle">${escapeHtml(snapMethod)}</span>` : ""}
+          <span class="snapshot-path min-w-0 flex-1 truncate text-[13px] font-medium text-fg" title="${escapeHtml(snapPath)}">${escapeHtml(snapPath)}</span>
+          ${snap.duplicate ? `<span class="snapshot-duplicate shrink-0 rounded-[3px] border border-line-strong px-1.5 py-0.5 font-mono text-[10px] text-fg-subtle" title="call ${escapeHtml(snap.duplicate.index)} of ${escapeHtml(snap.duplicate.total)} for this endpoint">${escapeHtml(snap.duplicate.index)}/${escapeHtml(snap.duplicate.total)}</span>` : ""}
         </div>
-        <div class="snapshot-meta truncate px-3 pb-1 pt-1 text-[11px] text-[#7d8896]" title="${escapeHtml(snapMeta)}">${escapeHtml(snapMeta)}</div>
+        <div class="snapshot-meta truncate px-3 pb-1 pt-1 text-[11px] text-muted" title="${escapeHtml(snapMeta)}">${escapeHtml(snapMeta)}</div>
         <div class="flex px-1" role="tablist">
           <button type="button" role="tab" data-tab="request" aria-selected="${activeTab === 'request'}" class="tab-btn ui-tab">Request</button>
           <button type="button" role="tab" data-tab="response" aria-selected="${activeTab === 'response'}" class="tab-btn ui-tab">Response</button>
@@ -476,8 +476,8 @@ function getEmptyStateHtml() {
     msg = "Select a step on the left to view the snapshot";
   }
   return `
-    <div class="flex h-full items-center justify-center bg-[#141922]">
-      <p class="text-[12px] text-[#5b6572] text-center">${msg}</p>
+    <div class="flex h-full items-center justify-center bg-surface">
+      <p class="text-[12px] text-dim text-center">${msg}</p>
     </div>
   `;
 }

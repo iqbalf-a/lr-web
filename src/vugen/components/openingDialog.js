@@ -58,15 +58,15 @@ function ensureOverlay() {
   overlay.hidden = true;
 
   overlay.innerHTML = `
-    <div class="w-[420px] rounded-[6px] border border-[#2a3644] bg-[#141922] shadow-[0_20px_48px_rgba(0,0,0,0.7)] px-6 py-5">
-      <div class="mb-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[#7d8896]">Opening script</div>
-      <div id="openDlgPath" class="mb-4 truncate font-mono text-[12px] text-[#e6edf3]"></div>
-      <div class="mb-2 h-2 w-full overflow-hidden rounded-full bg-[#232a33]">
-        <div id="openDlgBar" class="h-full rounded-full bg-[#d2a24c] transition-[width] duration-75 ease-linear" style="width:0%"></div>
+    <div class="w-[420px] rounded-[6px] border border-line-strong bg-surface shadow-[0_20px_48px_rgba(0,0,0,0.7)] px-6 py-5">
+      <div class="mb-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Opening script</div>
+      <div id="openDlgPath" class="mb-4 truncate font-mono text-[12px] text-fg"></div>
+      <div class="mb-2 h-2 w-full overflow-hidden rounded-full bg-line">
+        <div id="openDlgBar" class="h-full rounded-full bg-accent transition-[width] duration-75 ease-linear" style="width:0%"></div>
       </div>
       <div class="flex items-center justify-between">
-        <span id="openDlgStage" class="font-mono text-[11px] text-[#7d8896]">Starting…</span>
-        <span id="openDlgPct" class="font-mono text-[11px] tabular-nums text-[#7d8896]">0%</span>
+        <span id="openDlgStage" class="font-mono text-[11px] text-muted">Starting…</span>
+        <span id="openDlgPct" class="font-mono text-[11px] tabular-nums text-muted">0%</span>
       </div>
     </div>
   `;
@@ -109,9 +109,9 @@ export function failOpeningDialog(errorMessage) {
   clearTimeout(tickTimer);
   if (!overlay) return;
 
-  if (bar) { bar.style.width = "100%"; bar.style.background = "#f08a8a"; }
+  if (bar) { bar.style.width = "100%"; bar.style.background = "var(--color-danger)"; }
   if (stageEl) stageEl.textContent = errorMessage || "Failed to open project";
-  if (stageEl) stageEl.style.color = "#f08a8a";
+  if (stageEl) stageEl.style.color = "var(--color-danger)";
   if (pctEl) pctEl.textContent = "";
 
   tickTimer = setTimeout(() => { overlay.hidden = true; resetBarStyle(); }, 5000);

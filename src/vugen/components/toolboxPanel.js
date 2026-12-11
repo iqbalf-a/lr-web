@@ -20,16 +20,16 @@ function section(title, { copyKey = "", badge = "", body }) {
   return `
     <section class="mt-3 first:mt-0">
       <div class="mb-1.5 flex h-5 items-center gap-2">
-        <h3 class="text-[11px] font-semibold uppercase tracking-wide text-[#aab4c0]">${title}</h3>
+        <h3 class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">${title}</h3>
         ${badge}
-        ${copyKey ? `<button type="button" data-copy="${copyKey}" class="copy-btn ml-auto h-5 shrink-0 rounded-[3px] border border-[#2a3644] px-2 text-[10px] leading-none text-[#aab4c0] hover:border-[#d2a24c] hover:text-[#d2a24c]">Copy</button>` : ""}
+        ${copyKey ? `<button type="button" data-copy="${copyKey}" class="copy-btn ml-auto h-5 shrink-0 rounded-[3px] border border-line-strong px-2 text-[10px] leading-none text-fg-subtle hover:border-accent hover:text-accent">Copy</button>` : ""}
       </div>
       ${body}
     </section>`;
 }
 
 function codeBlock(code) {
-  return `<pre class="tb-code overflow-auto rounded-[3px] bg-[#1b212b] p-2 font-mono text-[11px] leading-[1.55] text-[#c5ced8]">${highlightC(code)}</pre>`;
+  return `<pre class="tb-code overflow-auto rounded-[3px] bg-raised p-2 font-mono text-[11px] leading-[1.55] text-fg-soft">${highlightC(code)}</pre>`;
 }
 
 export function createToolboxPanel(rootEl) {
@@ -40,10 +40,10 @@ export function createToolboxPanel(rootEl) {
   const collapsed = new Set();
 
   rootEl.innerHTML = `
-    <div id="tbRoot" class="flex h-full min-h-0 flex-col bg-[#141922]">
+    <div id="tbRoot" class="flex h-full min-h-0 flex-col bg-surface">
       <div class="panel-toolbar">
         <input id="tbSearch" type="search" placeholder="Search functions" autocomplete="off" spellcheck="false" aria-label="Search functions"
-          class="h-7 min-w-0 flex-1 rounded-[3px] border border-[#232a33] bg-[#1b212b] px-2 font-mono text-[12px] text-[#e6edf3] outline-none placeholder:text-[#5b6572] focus:border-[#d2a24c]" />
+          class="h-7 min-w-0 flex-1 rounded-[3px] border border-line bg-raised px-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent" />
         <span id="tbCount" class="ui-count" aria-live="polite"></span>
       </div>
       <div id="tbList" role="listbox" aria-label="Functions" tabindex="0" class="tb-list min-h-0 overflow-auto"></div>
@@ -69,7 +69,7 @@ export function createToolboxPanel(rootEl) {
     visible = filterFunctions(all, query);
     countEl.textContent = query.trim() ? `${visible.length} / ${all.length}` : String(all.length);
     if (visible.length === 0) {
-      listEl.innerHTML = `<div class="p-4 text-center text-[12px] text-[#5b6572]">${all.length === 0 ? "No function data available" : `No functions match "${escapeHtml(query.trim())}"`}</div>`;
+      listEl.innerHTML = `<div class="p-4 text-center text-[12px] text-dim">${all.length === 0 ? "No function data available" : `No functions match "${escapeHtml(query.trim())}"`}</div>`;
       return;
     }
     const searching = query.trim() !== "";
@@ -90,31 +90,31 @@ export function createToolboxPanel(rootEl) {
     copyTexts.clear();
     const fn = all.find(item => item.name === selected);
     if (!fn) {
-      detailEl.innerHTML = `<div class="flex h-full items-center justify-center"><p class="text-center text-[12px] text-[#5b6572]">Select a function to see its description</p></div>`;
+      detailEl.innerHTML = `<div class="flex h-full items-center justify-center"><p class="text-center text-[12px] text-dim">Select a function to see its description</p></div>`;
       return;
     }
     const args = Array.isArray(fn.args) ? fn.args : [];
     const link = /^https?:\/\//.test(fn.docUrl ?? "")
-      ? `<a href="${escapeHtml(fn.docUrl)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[11px] text-[#aab4c0] hover:text-[#d2a24c]">Docs ↗</a>`
+      ? `<a href="${escapeHtml(fn.docUrl)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[11px] text-fg-subtle hover:text-accent">Docs ↗</a>`
       : "";
     const sourceBadge = fn.exampleSource === "composed"
-      ? `<span class="rounded-[3px] border border-[#6b5a2a] px-1.5 py-0.5 font-mono text-[10px] text-[#e3c664]" title="The official docs have no example for this function; this one was written for Step Toolbox">composed</span>`
-      : `<span class="rounded-[3px] border border-[#2a3644] px-1.5 py-0.5 font-mono text-[10px] text-[#aab4c0]" title="Example taken from the official docs">from docs</span>`;
+      ? `<span class="rounded-[3px] border border-warn/40 px-1.5 py-0.5 font-mono text-[10px] text-warn" title="The official docs have no example for this function; this one was written for Step Toolbox">composed</span>`
+      : `<span class="rounded-[3px] border border-line-strong px-1.5 py-0.5 font-mono text-[10px] text-fg-subtle" title="Example taken from the official docs">from docs</span>`;
 
     if (fn.signature) copyTexts.set("signature", fn.signature);
     if (fn.example) copyTexts.set("example", fn.example);
 
     detailEl.innerHTML = `
       <div class="flex min-w-0 items-center gap-2">
-        <h2 class="min-w-0 truncate font-mono text-[13px] font-semibold text-[#e6edf3]" title="${escapeHtml(fn.name)}">${escapeHtml(fn.name)}</h2>
-        <span class="shrink-0 rounded-[3px] bg-[#1b212b] px-1.5 py-0.5 font-mono text-[10px] text-[#aab4c0]">${escapeHtml(fn.category)}</span>
+        <h2 class="min-w-0 truncate font-mono text-[13px] font-semibold text-fg" title="${escapeHtml(fn.name)}">${escapeHtml(fn.name)}</h2>
+        <span class="shrink-0 rounded-[3px] bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-subtle">${escapeHtml(fn.category)}</span>
         <span class="ml-auto">${link}</span>
       </div>
-      ${fn.description ? `<p class="mt-2 whitespace-pre-wrap text-[12px] leading-5 text-[#aab4c0]">${escapeHtml(fn.description)}</p>` : ""}
+      ${fn.description ? `<p class="mt-2 whitespace-pre-wrap text-[12px] leading-5 text-fg-subtle">${escapeHtml(fn.description)}</p>` : ""}
       <div class="mt-3">
         ${fn.signature ? section("Syntax", { copyKey: "signature", body: codeBlock(fn.signature) }) : ""}
         ${args.length ? section("Arguments", {
-          body: `<dl class="tb-args rounded-[3px] bg-[#1b212b] p-2 text-[12px]">${args.map(arg => `<dt class="font-mono text-[#d2a24c]">${escapeHtml(arg.name)}</dt><dd class="leading-5 text-[#aab4c0]">${escapeHtml(arg.desc)}</dd>`).join("")}</dl>`,
+          body: `<dl class="tb-args rounded-[3px] bg-raised p-2 text-[12px]">${args.map(arg => `<dt class="font-mono text-accent">${escapeHtml(arg.name)}</dt><dd class="leading-5 text-fg-subtle">${escapeHtml(arg.desc)}</dd>`).join("")}</dl>`,
         }) : ""}
         ${fn.example ? section("Example", { copyKey: "example", badge: sourceBadge, body: codeBlock(fn.example) }) : ""}
       </div>`;

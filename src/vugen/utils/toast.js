@@ -20,10 +20,10 @@ function getContainer() {
 }
 
 const COLORS = {
-  error: { bg: "#2d1215", border: "#6b3434", text: "#f08a8a", icon: "\u2716" },
-  warn:  { bg: "#2d2a15", border: "#6b5a2a", text: "#e3c664", icon: "\u26A0" },
-  info:  { bg: "#152030", border: "#2a4a6b", text: "#7db8f0", icon: "\u2139" },
-  ok:    { bg: "#152d1e", border: "#2f6b4a", text: "#7ddba1", icon: "\u2714" },
+  error: { bg: "color-mix(in srgb, var(--color-danger) 14%, var(--color-page))", border: "color-mix(in srgb, var(--color-danger) 40%, transparent)", text: "var(--color-danger)", icon: "\u2716" },
+  warn:  { bg: "color-mix(in srgb, var(--color-warn) 14%, var(--color-page))", border: "color-mix(in srgb, var(--color-warn) 40%, transparent)", text: "var(--color-warn)", icon: "\u26A0" },
+  info:  { bg: "color-mix(in srgb, var(--color-info) 14%, var(--color-page))", border: "color-mix(in srgb, var(--color-info) 40%, transparent)", text: "var(--color-info)", icon: "\u2139" },
+  ok:    { bg: "color-mix(in srgb, var(--color-ok) 14%, var(--color-page))", border: "color-mix(in srgb, var(--color-ok) 40%, transparent)", text: "var(--color-ok)", icon: "\u2714" },
 };
 
 /**

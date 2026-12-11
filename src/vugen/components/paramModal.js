@@ -49,15 +49,15 @@ function computePreview(format, offsetSec) {
  * @returns {string}
  */
 const TYPE_BADGE_MAP = {
-  Time: ["Date", "#d2a24c"],
-  Date: ["Date", "#d2a24c"],
-  GroupName: ["Group", "#7c9e6b"],
-  IterationNumber: ["Iter", "#7c9e6b"],
-  Machine: ["LG", "#7c9e6b"],
-  Userid: ["Vuser", "#7c9e6b"],
-  RndNum: ["Random", "#9b7ec8"],
-  UniqueNumber: ["Unique", "#9b7ec8"],
-  Custom: ["Custom", "#5b8db8"],
+  Time: ["Date", "var(--color-accent)"],
+  Date: ["Date", "var(--color-accent)"],
+  GroupName: ["Group", "var(--color-moss)"],
+  IterationNumber: ["Iter", "var(--color-moss)"],
+  Machine: ["LG", "var(--color-moss)"],
+  Userid: ["Vuser", "var(--color-moss)"],
+  RndNum: ["Random", "var(--color-violet)"],
+  UniqueNumber: ["Unique", "var(--color-violet)"],
+  Custom: ["Custom", "var(--color-info-muted)"],
 };
 
 function typeBadge(type) {
@@ -67,7 +67,7 @@ function typeBadge(type) {
     const [label, color] = entry;
     return `<span class="rounded px-1.5 py-0.5 text-[10px] font-mono" style="color:${color};background:${color}1a">${label}</span>`;
   }
-  return `<span class="rounded px-1.5 py-0.5 text-[10px] font-mono text-[#5b8db8] bg-[#5b8db8]/10">Table</span>`;
+  return `<span class="rounded px-1.5 py-0.5 text-[10px] font-mono text-info-muted bg-info-muted/10">Table</span>`;
 }
 
 /**
@@ -97,7 +97,7 @@ function renderListView(parameters, onEdit, onShowAdd) {
 
   // Top bar: search + add button
   const topBar = document.createElement("div");
-  topBar.className = "px-4 py-2 border-b border-[#1e2630] flex items-center gap-2";
+  topBar.className = "px-4 py-2 border-b border-hover flex items-center gap-2";
 
   const searchInput = document.createElement("input");
   searchInput.type = "text";
@@ -109,7 +109,7 @@ function renderListView(parameters, onEdit, onShowAdd) {
   if (onShowAdd) {
     const addBtn = document.createElement("button");
     addBtn.type = "button";
-    addBtn.className = "flex shrink-0 items-center gap-1.5 rounded px-2.5 py-1 text-[11px] text-[#7d8896] hover:text-[#e6edf3] hover:bg-[#2a3644] transition-colors";
+    addBtn.className = "flex shrink-0 items-center gap-1.5 rounded px-2.5 py-1 text-[11px] text-muted hover:text-fg hover:bg-line-strong transition-colors";
     addBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Add`;
     addBtn.addEventListener("click", onShowAdd);
     topBar.append(addBtn);
@@ -125,14 +125,14 @@ function renderListView(parameters, onEdit, onShowAdd) {
       : parameters;
 
     if (filtered.length === 0) {
-      listContainer.innerHTML = `<div class="px-4 py-8 text-center text-[13px] text-[#5b6572]">${parameters.length === 0 ? "No parameters in this project." : "No matching parameters."}</div>`;
+      listContainer.innerHTML = `<div class="px-4 py-8 text-center text-[13px] text-dim">${parameters.length === 0 ? "No parameters in this project." : "No matching parameters."}</div>`;
       return;
     }
 
     listContainer.innerHTML = "";
     for (const param of filtered) {
       const row = document.createElement("div");
-      row.className = "flex items-center gap-3 px-4 py-2.5 border-b border-[#1e2630] hover:bg-[#1e2630] transition-colors cursor-pointer";
+      row.className = "flex items-center gap-3 px-4 py-2.5 border-b border-hover hover:bg-hover transition-colors cursor-pointer";
 
       const isDate = param.type === "Time" || param.type === "Date";
       const isSameLine = param.selectNextRow === "SameLine";
@@ -140,13 +140,13 @@ function renderListView(parameters, onEdit, onShowAdd) {
       const nameArea = document.createElement("div");
       nameArea.className = "flex min-w-0 flex-1 items-center gap-2";
       nameArea.innerHTML = `
-        <span class="font-mono text-[12px] text-[#e6edf3] truncate">{${escapeHtml(param.name)}}</span>
+        <span class="font-mono text-[12px] text-fg truncate">{${escapeHtml(param.name)}}</span>
         ${typeBadge(param.type)}
-        ${isSameLine ? `<span class="rounded px-1.5 py-0.5 text-[10px] text-[#5b8db8] bg-[#5b8db8]/10">↳ ${escapeHtml(param.sameLineAs)}</span>` : ""}
+        ${isSameLine ? `<span class="rounded px-1.5 py-0.5 text-[10px] text-info-muted bg-info-muted/10">↳ ${escapeHtml(param.sameLineAs)}</span>` : ""}
       `;
 
       const fileArea = document.createElement("div");
-      fileArea.className = "min-w-0 flex-1 truncate text-[11px] text-[#5b6572] font-mono";
+      fileArea.className = "min-w-0 flex-1 truncate text-[11px] text-dim font-mono";
       if (isDate) {
         fileArea.textContent = param.timeFormat || "%Y/%m/%d";
       } else if (param.type === "RndNum") {
@@ -213,7 +213,7 @@ function renderDateEditView(param, footer, onSave) {
   const formatGroup = document.createElement("div");
   formatGroup.className = "flex flex-col gap-1.5";
   formatGroup.innerHTML = `
-    <label class="text-[11px] text-[#7d8896] uppercase tracking-wide">Format</label>
+    <label class="text-[11px] text-muted uppercase tracking-wide">Format</label>
     <input
       id="pm-format"
       type="text"
@@ -221,14 +221,14 @@ function renderDateEditView(param, footer, onSave) {
       placeholder="%Y/%m/%d"
       value="${param.timeFormat || ""}"
     />
-    <div class="text-[10px] text-[#5b6572]">Tokens: %Y (year), %m (month), %d (day), %H (hour), %M (minute), %S (second)</div>
+    <div class="text-[10px] text-dim">Tokens: %Y (year), %m (month), %d (day), %H (hour), %M (minute), %S (second)</div>
   `;
 
   // Offset field
   const offsetGroup = document.createElement("div");
   offsetGroup.className = "flex flex-col gap-1.5";
   offsetGroup.innerHTML = `
-    <label class="text-[11px] text-[#7d8896] uppercase tracking-wide">Offset</label>
+    <label class="text-[11px] text-muted uppercase tracking-wide">Offset</label>
     <div class="flex items-center gap-2">
       <input
         id="pm-offset-val"
@@ -245,7 +245,7 @@ function renderDateEditView(param, footer, onSave) {
         <option value="Months"${offsetUnit === "Months" ? " selected" : ""}>Months</option>
         <option value="Years"${offsetUnit === "Years" ? " selected" : ""}>Years</option>
       </select>
-      <span class="text-[11px] text-[#5b6572]">negative = prior, positive = next</span>
+      <span class="text-[11px] text-dim">negative = prior, positive = next</span>
     </div>
   `;
 
@@ -253,8 +253,8 @@ function renderDateEditView(param, footer, onSave) {
   const previewGroup = document.createElement("div");
   previewGroup.className = "flex flex-col gap-1.5";
   previewGroup.innerHTML = `
-    <label class="text-[11px] text-[#7d8896] uppercase tracking-wide">Preview</label>
-    <div id="pm-preview" class="rounded px-3 py-2 bg-[#141922] border border-[#232a33] font-mono text-[13px] text-[#d2a24c]"></div>
+    <label class="text-[11px] text-muted uppercase tracking-wide">Preview</label>
+    <div id="pm-preview" class="rounded px-3 py-2 bg-surface border border-line font-mono text-[13px] text-accent"></div>
   `;
 
   container.append(formatGroup, offsetGroup, previewGroup);
@@ -285,7 +285,7 @@ function renderDateEditView(param, footer, onSave) {
     footer.innerHTML = "";
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
-    saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+    saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
     saveBtn.textContent = "Save";
     saveBtn.addEventListener("click", () => {
       const fmt = formatInput?.value || "%Y/%m/%d";
@@ -333,19 +333,19 @@ function openDatEditor(projectPath, filePath, onAfterSave) {
   overlay.className = "fixed inset-0 z-[60] flex items-center justify-center bg-black/60";
 
   const dialog = document.createElement("div");
-  dialog.className = "w-[800px] h-[80vh] flex flex-col rounded-lg bg-[#1b212b] border border-[#2a3644] shadow-xl";
+  dialog.className = "w-[800px] h-[80vh] flex flex-col rounded-lg bg-raised border border-line-strong shadow-xl";
 
   const header = document.createElement("div");
   header.className = "panel-toolbar flex items-center justify-between";
   header.innerHTML = `
-    <span class="flex items-center gap-2 text-[13px] font-medium text-[#e6edf3]">
+    <span class="flex items-center gap-2 text-[13px] font-medium text-fg">
       <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>
       <span class="font-mono">${escapeHtml(filePath)}</span>
     </span>`;
 
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
-  closeBtn.className = "flex items-center justify-center w-6 h-6 rounded text-[#5b6572] hover:text-[#e6edf3] hover:bg-[#232a33] transition-colors";
+  closeBtn.className = "flex items-center justify-center w-6 h-6 rounded text-dim hover:text-fg hover:bg-line transition-colors";
   closeBtn.title = "Close";
   closeBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   closeBtn.addEventListener("click", close);
@@ -353,14 +353,14 @@ function openDatEditor(projectPath, filePath, onAfterSave) {
 
   // Editor area: line numbers gutter + textarea
   const editorWrap = document.createElement("div");
-  editorWrap.className = "flex flex-1 min-h-0 overflow-hidden bg-[#141922]";
+  editorWrap.className = "flex flex-1 min-h-0 overflow-hidden bg-surface";
 
   const gutter = document.createElement("div");
-  gutter.className = "shrink-0 overflow-hidden select-none whitespace-pre text-right font-mono text-[12px] leading-5 text-[#3d4753] py-3 pl-2 pr-2 bg-[#111720] border-r border-[#232a33]";
+  gutter.className = "shrink-0 overflow-hidden select-none whitespace-pre text-right font-mono text-[12px] leading-5 text-line-hover py-3 pl-2 pr-2 bg-sunken border-r border-line";
   gutter.style.minWidth = "3rem";
 
   const textarea = document.createElement("textarea");
-  textarea.className = "flex-1 min-h-0 w-full resize-none bg-[#141922] pl-3 pr-4 py-3 font-mono text-[12px] text-[#e6edf3] leading-5 outline-none border-none";
+  textarea.className = "flex-1 min-h-0 w-full resize-none bg-surface pl-3 pr-4 py-3 font-mono text-[12px] text-fg leading-5 outline-none border-none";
   textarea.spellcheck = false;
   textarea.value = "Loading…";
   textarea.readOnly = true;
@@ -382,19 +382,19 @@ function openDatEditor(projectPath, filePath, onAfterSave) {
   editorWrap.append(gutter, textarea);
 
   const statusBar = document.createElement("div");
-  statusBar.className = "flex items-center justify-between px-4 py-2 border-t border-[#232a33] text-[11px] text-[#5b6572]";
+  statusBar.className = "flex items-center justify-between px-4 py-2 border-t border-line text-[11px] text-dim";
   statusBar.innerHTML = `<span id="dat-status">Loading…</span><span id="dat-lines"></span>`;
 
   const footerEl = document.createElement("div");
-  footerEl.className = "flex justify-end gap-2 px-4 py-3 border-t border-[#232a33]";
+  footerEl.className = "flex justify-end gap-2 px-4 py-3 border-t border-line";
   const cancelBtn = document.createElement("button");
   cancelBtn.type = "button";
-  cancelBtn.className = "h-7 rounded border border-[#2a3644] px-3 text-[11px] text-[#7d8896] hover:border-[#3d4f63] hover:text-[#c9d1d9] transition-colors";
+  cancelBtn.className = "h-7 rounded border border-line-strong px-3 text-[11px] text-muted hover:border-line-hover hover:text-fg-soft transition-colors";
   cancelBtn.textContent = "Cancel";
   cancelBtn.addEventListener("click", close);
   const saveBtn = document.createElement("button");
   saveBtn.type = "button";
-  saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+  saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
   saveBtn.textContent = "Save";
   saveBtn.disabled = true;
   footerEl.append(cancelBtn, saveBtn);
@@ -478,15 +478,15 @@ function renderTableEditView(param, allParams, footer, onSaveSetting, projectPat
   fileRow.className = "flex items-center justify-between";
   fileRow.innerHTML = `
     <div class="flex gap-4 text-[12px]">
-      <span class="text-[#5b6572]">File: <span class="font-mono text-[#e6edf3]">${escapeHtml(param.file || "—")}</span></span>
-      <span class="text-[#5b6572]">Rows: <span class="font-mono text-[#e6edf3]">${param.rows ?? "—"}</span></span>
-      <span class="text-[#5b6572]">Column: <span class="font-mono text-[#e6edf3]">${escapeHtml(param.column || param.name)}</span></span>
+      <span class="text-dim">File: <span class="font-mono text-fg">${escapeHtml(param.file || "—")}</span></span>
+      <span class="text-dim">Rows: <span class="font-mono text-fg">${param.rows ?? "—"}</span></span>
+      <span class="text-dim">Column: <span class="font-mono text-fg">${escapeHtml(param.column || param.name)}</span></span>
     </div>
   `;
   if (param.file && projectPath) {
     const editBtn = document.createElement("button");
     editBtn.type = "button";
-    editBtn.className = "flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium text-[#d2a24c] bg-[#d2a24c]/10 hover:bg-[#d2a24c]/20 transition-colors";
+    editBtn.className = "flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium text-accent bg-accent/10 hover:bg-accent/20 transition-colors";
     editBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758l8.61-8.61Z"/></svg> Edit Data File`;
     editBtn.addEventListener("click", () => openDatEditor(projectPath, param.file, onReload));
     fileRow.append(editBtn);
@@ -499,10 +499,10 @@ function renderTableEditView(param, allParams, footer, onSaveSetting, projectPat
     const shown = values.slice(0, 5);
     previewHtml = `
       <div class="flex flex-col gap-0.5">
-        <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">Preview</span>
-        <div class="rounded bg-[#141922] border border-[#232a33] px-3 py-2 font-mono text-[12px] text-[#e6edf3] max-h-[100px] overflow-y-auto">
-          ${shown.map((v, i) => `<div class="flex gap-3"><span class="w-6 shrink-0 text-right text-[#3d4753]">${i + 1}</span><span class="[overflow-wrap:anywhere]">${escapeHtml(String(v))}</span></div>`).join("")}
-          ${values.length > 5 ? `<div class="text-[#5b6572]">… ${values.length - 5} more rows</div>` : ""}
+        <span class="text-[10px] text-muted uppercase tracking-wide">Preview</span>
+        <div class="rounded bg-surface border border-line px-3 py-2 font-mono text-[12px] text-fg max-h-[100px] overflow-y-auto">
+          ${shown.map((v, i) => `<div class="flex gap-3"><span class="w-6 shrink-0 text-right text-line-hover">${i + 1}</span><span class="[overflow-wrap:anywhere]">${escapeHtml(String(v))}</span></div>`).join("")}
+          ${values.length > 5 ? `<div class="text-dim">… ${values.length - 5} more rows</div>` : ""}
         </div>
       </div>`;
   }
@@ -512,15 +512,15 @@ function renderTableEditView(param, allParams, footer, onSaveSetting, projectPat
     ${previewHtml}
     <div class="grid grid-cols-3 gap-3">
       <label class="flex flex-col gap-1">
-        <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">Select Next Row</span>
+        <span class="text-[10px] text-muted uppercase tracking-wide">Select Next Row</span>
         <select id="pm-select-next-row" class="ui-field w-full">${selectNextRowOptions(param, allParams)}</select>
       </label>
       <label class="flex flex-col gap-1">
-        <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">Update Value On</span>
+        <span class="text-[10px] text-muted uppercase tracking-wide">Update Value On</span>
         <select id="pm-update-value-on" class="ui-field w-full">${optionsHtml(UPDATE_OPTIONS, param.updateValueOn ?? "EachIteration")}</select>
       </label>
       <label class="flex flex-col gap-1">
-        <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">When Out of Values</span>
+        <span class="text-[10px] text-muted uppercase tracking-wide">When Out of Values</span>
         <select id="pm-out-of-range" class="ui-field w-full">${optionsHtml(OUT_OF_RANGE_OPTIONS, param.outOfRangePolicy ?? "Cycle")}</select>
       </label>
     </div>
@@ -539,7 +539,7 @@ function renderTableEditView(param, allParams, footer, onSaveSetting, projectPat
     footer.innerHTML = "";
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
-    saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+    saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
     saveBtn.textContent = "Save Settings";
     saveBtn.addEventListener("click", async () => {
       saveBtn.disabled = true;
@@ -575,7 +575,7 @@ function renderInfoEditView(param, footer) {
   };
   const frag = document.createDocumentFragment();
   const box = document.createElement("div");
-  box.className = "px-4 py-6 text-[12px] text-[#7d8896]";
+  box.className = "px-4 py-6 text-[12px] text-muted";
   box.textContent = msgs[param.type] ?? "No configurable settings for this parameter type.";
   frag.append(box);
   requestAnimationFrame(() => { footer.innerHTML = ""; });
@@ -592,21 +592,21 @@ function renderRndNumEditView(param, footer, onSave) {
   container.innerHTML = `
     <div class="grid grid-cols-2 gap-3">
       <label class="flex flex-col gap-1.5">
-        <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Min</span>
+        <span class="text-[11px] text-muted uppercase tracking-wide">Min</span>
         <input id="pm-rnd-min" type="number" class="ui-field w-full font-mono" value="${param.min ?? 0}" step="1"/>
       </label>
       <label class="flex flex-col gap-1.5">
-        <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Max</span>
+        <span class="text-[11px] text-muted uppercase tracking-wide">Max</span>
         <input id="pm-rnd-max" type="number" class="ui-field w-full font-mono" value="${param.max ?? 100}" step="1"/>
       </label>
     </div>
     <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Update Value On</span>
+      <span class="text-[11px] text-muted uppercase tracking-wide">Update Value On</span>
       <select id="pm-rnd-update" class="ui-field w-48">${optionsHtml(UPDATE_OPTIONS, param.updateValueOn ?? "EachIteration")}</select>
     </label>
     <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Preview</span>
-      <div id="pm-rnd-preview" class="rounded px-3 py-2 bg-[#141922] border border-[#232a33] font-mono text-[13px] text-[#9b7ec8]"></div>
+      <span class="text-[11px] text-muted uppercase tracking-wide">Preview</span>
+      <div id="pm-rnd-preview" class="rounded px-3 py-2 bg-surface border border-line font-mono text-[13px] text-violet"></div>
     </div>
   `;
   frag.append(container);
@@ -626,7 +626,7 @@ function renderRndNumEditView(param, footer, onSave) {
     footer.innerHTML = "";
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
-    saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+    saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
     saveBtn.textContent = "Save";
     saveBtn.addEventListener("click", () => {
       onSave({ min: parseInt(minEl?.value || "0", 10), max: parseInt(maxEl?.value || "100", 10), updateValueOn: updateEl?.value ?? "EachIteration" });
@@ -646,15 +646,15 @@ function renderUniqueNumEditView(param, footer, onSave) {
   container.innerHTML = `
     <div class="grid grid-cols-2 gap-3">
       <label class="flex flex-col gap-1.5">
-        <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Start Value</span>
+        <span class="text-[11px] text-muted uppercase tracking-wide">Start Value</span>
         <input id="pm-uniq-start" type="number" class="ui-field w-full font-mono" value="${param.startValue ?? 0}" step="1"/>
       </label>
       <label class="flex flex-col gap-1.5">
-        <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Block Size</span>
+        <span class="text-[11px] text-muted uppercase tracking-wide">Block Size</span>
         <input id="pm-uniq-block" type="number" class="ui-field w-full font-mono" value="${param.blockSize ?? 100}" min="1" step="1"/>
       </label>
     </div>
-    <div class="text-[11px] text-[#5b6572]">Setiap iterasi menggunakan angka berikutnya: Start, Start+1, Start+2, …</div>
+    <div class="text-[11px] text-dim">Setiap iterasi menggunakan angka berikutnya: Start, Start+1, Start+2, …</div>
   `;
   frag.append(container);
   requestAnimationFrame(() => {
@@ -663,7 +663,7 @@ function renderUniqueNumEditView(param, footer, onSave) {
     footer.innerHTML = "";
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
-    saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+    saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
     saveBtn.textContent = "Save";
     saveBtn.addEventListener("click", () => {
       onSave({ startValue: parseInt(startEl?.value || "0", 10), blockSize: parseInt(blockEl?.value || "100", 10) });
@@ -682,9 +682,9 @@ function renderCustomEditView(param, footer, onSave) {
   container.className = "px-4 py-4 flex flex-col gap-4";
   container.innerHTML = `
     <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Default Value</span>
+      <span class="text-[11px] text-muted uppercase tracking-wide">Default Value</span>
       <input id="pm-custom-val" type="text" class="ui-field w-full font-mono" value="${escapeHtml(param.defaultValue ?? "")}"/>
-      <div class="text-[10px] text-[#5b6572]">Nilai ini digunakan di semua iterasi dan semua Vuser.</div>
+      <div class="text-[10px] text-dim">Nilai ini digunakan di semua iterasi dan semua Vuser.</div>
     </label>
   `;
   frag.append(container);
@@ -693,7 +693,7 @@ function renderCustomEditView(param, footer, onSave) {
     footer.innerHTML = "";
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
-    saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+    saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
     saveBtn.textContent = "Save";
     saveBtn.addEventListener("click", () => {
       onSave({ defaultValue: valEl?.value ?? "" });
@@ -733,16 +733,16 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
 
   container.innerHTML = `
     <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Parameter Name</span>
+      <span class="text-[11px] text-muted uppercase tracking-wide">Parameter Name</span>
       <input id="pm-add-name" type="text" class="ui-field w-full font-mono" placeholder="paramName"/>
-      <div class="text-[10px] text-[#5b6572]">Hanya huruf, angka, underscore. Digunakan sebagai &#123;paramName&#125; di script.</div>
+      <div class="text-[10px] text-dim">Hanya huruf, angka, underscore. Digunakan sebagai &#123;paramName&#125; di script.</div>
     </label>
     <label class="flex flex-col gap-1.5">
-      <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Type</span>
+      <span class="text-[11px] text-muted uppercase tracking-wide">Type</span>
       <select id="pm-add-type" class="ui-field w-full">${typeOpts}</select>
     </label>
     <div id="pm-add-extra" class="flex flex-col gap-3"></div>
-    <div id="pm-add-error" class="hidden text-[11px] text-[#e05252]"></div>
+    <div id="pm-add-error" class="hidden text-[11px] text-danger"></div>
   `;
   frag.append(container);
 
@@ -754,8 +754,8 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
 
     function previewBox(id, color) {
       return `<div class="flex flex-col gap-1">
-        <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Preview</span>
-        <div id="${id}" class="rounded px-3 py-1.5 bg-[#141922] border border-[#232a33] font-mono text-[12px]" style="color:${color}"></div>
+        <span class="text-[11px] text-muted uppercase tracking-wide">Preview</span>
+        <div id="${id}" class="rounded px-3 py-1.5 bg-surface border border-line font-mono text-[12px]" style="color:${color}"></div>
       </div>`;
     }
 
@@ -767,27 +767,27 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
       if (t === "Time") {
         extraEl.innerHTML = `
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Format</span>
+            <span class="text-[11px] text-muted uppercase tracking-wide">Format</span>
             <input id="pm-add-fmt" type="text" class="ui-field w-full font-mono" value="%Y/%m/%d" placeholder="%Y/%m/%d"/>
-            <div class="text-[10px] text-[#5b6572]">Tokens: %Y (year 4-digit) %y (2-digit) %m (month) %d (day) %H (hour) %M (min) %S (sec)</div>
+            <div class="text-[10px] text-dim">Tokens: %Y (year 4-digit) %y (2-digit) %m (month) %d (day) %H (hour) %M (min) %S (sec)</div>
           </label>
           <div class="flex items-center gap-2">
             <label class="flex flex-col gap-1 flex-1">
-              <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Offset</span>
+              <span class="text-[11px] text-muted uppercase tracking-wide">Offset</span>
               <input id="pm-add-offset-val" type="number" class="ui-field font-mono" value="0" step="1"/>
             </label>
             <label class="flex flex-col gap-1">
-              <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Unit</span>
+              <span class="text-[11px] text-muted uppercase tracking-wide">Unit</span>
               <select id="pm-add-offset-unit" class="ui-field">
                 <option>Days</option><option>Months</option><option>Years</option><option>Hours</option><option>Minutes</option><option>Seconds</option>
               </select>
             </label>
           </div>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Update Value On</span>
+            <span class="text-[11px] text-muted uppercase tracking-wide">Update Value On</span>
             <select id="pm-add-update" class="ui-field w-48">${optionsHtml(UPDATE_OPTIONS, "EachIteration")}</select>
           </label>
-          ${previewBox("pm-add-preview", "#d2a24c")}
+          ${previewBox("pm-add-preview", "var(--color-accent)")}
         `;
         requestAnimationFrame(() => {
           const fmtEl = document.getElementById("pm-add-fmt");
@@ -812,19 +812,19 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
         extraEl.innerHTML = `
           <div class="grid grid-cols-2 gap-3">
             <label class="flex flex-col gap-1.5">
-              <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Min</span>
+              <span class="text-[11px] text-muted uppercase tracking-wide">Min</span>
               <input id="pm-add-min" type="number" class="ui-field font-mono" value="0" step="1"/>
             </label>
             <label class="flex flex-col gap-1.5">
-              <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Max</span>
+              <span class="text-[11px] text-muted uppercase tracking-wide">Max</span>
               <input id="pm-add-max" type="number" class="ui-field font-mono" value="100" step="1"/>
             </label>
           </div>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Update Value On</span>
+            <span class="text-[11px] text-muted uppercase tracking-wide">Update Value On</span>
             <select id="pm-add-update" class="ui-field w-48">${optionsHtml(UPDATE_OPTIONS, "EachIteration")}</select>
           </label>
-          ${previewBox("pm-add-preview", "#9b7ec8")}
+          ${previewBox("pm-add-preview", "var(--color-violet)")}
         `;
         requestAnimationFrame(() => {
           const minEl = document.getElementById("pm-add-min");
@@ -846,15 +846,15 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
         extraEl.innerHTML = `
           <div class="grid grid-cols-2 gap-3">
             <label class="flex flex-col gap-1.5">
-              <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Start Value</span>
+              <span class="text-[11px] text-muted uppercase tracking-wide">Start Value</span>
               <input id="pm-add-start" type="number" class="ui-field font-mono" value="0" step="1"/>
             </label>
             <label class="flex flex-col gap-1.5">
-              <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Block Size</span>
+              <span class="text-[11px] text-muted uppercase tracking-wide">Block Size</span>
               <input id="pm-add-block" type="number" class="ui-field font-mono" value="100" min="1" step="1"/>
             </label>
           </div>
-          ${previewBox("pm-add-preview", "#9b7ec8")}
+          ${previewBox("pm-add-preview", "var(--color-violet)")}
         `;
         requestAnimationFrame(() => {
           const startEl = document.getElementById("pm-add-start");
@@ -870,11 +870,11 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
       } else if (t === "Custom") {
         extraEl.innerHTML = `
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Default Value</span>
+            <span class="text-[11px] text-muted uppercase tracking-wide">Default Value</span>
             <input id="pm-add-defval" type="text" class="ui-field w-full font-mono" placeholder="nilai tetap"/>
-            <div class="text-[10px] text-[#5b6572]">Nilai ini sama di semua iterasi dan semua Vuser.</div>
+            <div class="text-[10px] text-dim">Nilai ini sama di semua iterasi dan semua Vuser.</div>
           </label>
-          ${previewBox("pm-add-preview", "#5b8db8")}
+          ${previewBox("pm-add-preview", "var(--color-info-muted)")}
         `;
         requestAnimationFrame(() => {
           const valEl = document.getElementById("pm-add-defval");
@@ -885,28 +885,28 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
         });
 
       } else if (t === "GroupName") {
-        extraEl.innerHTML = `${previewBox("pm-add-preview", "#7c9e6b")}`;
+        extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
           if (prev) prev.textContent = `"none"  (tidak ada group saat run dari VuGen)`;
         });
 
       } else if (t === "Userid") {
-        extraEl.innerHTML = `${previewBox("pm-add-preview", "#7c9e6b")}`;
+        extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
           if (prev) prev.textContent = `"-1"  (ID Vuser saat replay dari VuGen)`;
         });
 
       } else if (t === "Machine") {
-        extraEl.innerHTML = `${previewBox("pm-add-preview", "#7c9e6b")}`;
+        extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
           if (prev) prev.textContent = `nama hostname server  (contoh: "MYSERVER-PC")`;
         });
 
       } else if (t === "IterationNumber") {
-        extraEl.innerHTML = `${previewBox("pm-add-preview", "#7c9e6b")}`;
+        extraEl.innerHTML = `${previewBox("pm-add-preview", "var(--color-moss)")}`;
         requestAnimationFrame(() => {
           const prev = document.getElementById("pm-add-preview");
           if (prev) prev.textContent = `Iter 1 → "1"  |  Iter 2 → "2"  |  Iter 3 → "3"  |  …`;
@@ -922,27 +922,27 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
 
         extraEl.innerHTML = `
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Values <span class="normal-case">(one per line)</span></span>
+            <span class="text-[11px] text-muted uppercase tracking-wide">Values <span class="normal-case">(one per line)</span></span>
             <textarea id="pm-add-values" rows="10" class="ui-field w-full font-mono text-[12px] resize-y" placeholder="value1&#10;value2&#10;value3"></textarea>
-            <div id="pm-add-table-note" class="text-[10px] text-[#5b6572]">Creates <span id="pm-add-dat-name" class="font-mono text-[#7d8896]">{name}.dat</span> with 0 rows.</div>
+            <div id="pm-add-table-note" class="text-[10px] text-dim">Creates <span id="pm-add-dat-name" class="font-mono text-muted">{name}.dat</span> with 0 rows.</div>
           </label>
           <div class="grid grid-cols-3 gap-3">
             <label class="flex flex-col gap-1">
-              <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">Select Next Row</span>
+              <span class="text-[10px] text-muted uppercase tracking-wide">Select Next Row</span>
               <select id="pm-add-snr" class="ui-field w-full">${snrOpts}</select>
             </label>
             <label class="flex flex-col gap-1">
-              <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">Update Value On</span>
+              <span class="text-[10px] text-muted uppercase tracking-wide">Update Value On</span>
               <select id="pm-add-update" class="ui-field w-full">${optionsHtml(UPDATE_OPTIONS, "EachIteration")}</select>
             </label>
             <label class="flex flex-col gap-1">
-              <span class="text-[10px] text-[#7d8896] uppercase tracking-wide">When Out of Values</span>
+              <span class="text-[10px] text-muted uppercase tracking-wide">When Out of Values</span>
               <select id="pm-add-oor" class="ui-field w-full">${optionsHtml(OUT_OF_RANGE_OPTIONS, "Cycle")}</select>
             </label>
           </div>
           <div class="flex flex-col gap-1">
-            <span class="text-[11px] text-[#7d8896] uppercase tracking-wide">Preview</span>
-            <div id="pm-add-preview" class="rounded px-3 py-1.5 bg-[#141922] border border-[#232a33] font-mono text-[12px] text-[#5b8db8] whitespace-pre-wrap min-h-[36px]"></div>
+            <span class="text-[11px] text-muted uppercase tracking-wide">Preview</span>
+            <div id="pm-add-preview" class="rounded px-3 py-1.5 bg-surface border border-line font-mono text-[12px] text-info-muted whitespace-pre-wrap min-h-[36px]"></div>
           </div>
         `;
         requestAnimationFrame(() => {
@@ -957,7 +957,7 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
             const rows = (valuesEl?.value || "").split("\n").map((v) => v.trim()).filter(Boolean);
             const nm = nameEl?.value.trim() || "{name}";
             if (datNameEl) datNameEl.textContent = `${nm}.dat`;
-            if (noteEl) noteEl.innerHTML = `Creates <span class="font-mono text-[#7d8896]">${nm}.dat</span> with ${rows.length} row${rows.length !== 1 ? "s" : ""}.`;
+            if (noteEl) noteEl.innerHTML = `Creates <span class="font-mono text-muted">${nm}.dat</span> with ${rows.length} row${rows.length !== 1 ? "s" : ""}.`;
             if (prev) prev.textContent = rows.slice(0, 5).join("\n") + (rows.length > 5 ? `\n… (${rows.length - 5} more)` : "");
             // lock Update/OOR when "Same line as" is selected
             const isSame = snrEl?.value.startsWith("same:");
@@ -978,7 +978,7 @@ function renderAddForm(footer, onAdd, onBack, allParams) {
     footer.innerHTML = "";
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
-    saveBtn.className = "h-7 rounded bg-[#d2a24c] px-3 text-[11px] font-medium text-[#1c1200] hover:bg-[#e0b35a] transition-colors";
+    saveBtn.className = "h-7 rounded bg-accent px-3 text-[11px] font-medium text-on-accent hover:bg-accent-hover transition-colors";
     saveBtn.textContent = "Add";
     saveBtn.addEventListener("click", async () => {
       if (errorEl) errorEl.classList.add("hidden");
@@ -1064,20 +1064,20 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
   // Dialog
   const dialog = document.createElement("div");
   dialog.className =
-    "w-[560px] max-h-[80vh] flex flex-col rounded-lg bg-[#1b212b] border border-[#2a3644] shadow-xl";
+    "w-[560px] max-h-[80vh] flex flex-col rounded-lg bg-raised border border-line-strong shadow-xl";
 
   // Header
   const header = document.createElement("div");
   header.className = "panel-toolbar flex items-center justify-between";
 
   const titleEl = document.createElement("span");
-  titleEl.className = "flex items-center gap-2 text-[13px] font-medium text-[#e6edf3]";
+  titleEl.className = "flex items-center gap-2 text-[13px] font-medium text-fg";
   titleEl.innerHTML = `${GEAR_SVG} <span id="pm-title">Parameters</span>`;
 
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className =
-    "flex items-center justify-center w-6 h-6 rounded text-[#5b6572] hover:text-[#e6edf3] hover:bg-[#232a33] transition-colors";
+    "flex items-center justify-center w-6 h-6 rounded text-dim hover:text-fg hover:bg-line transition-colors";
   closeBtn.title = "Close";
   closeBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   closeBtn.addEventListener("click", destroy);
@@ -1090,7 +1090,7 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
 
   // Footer (only visible in edit view)
   const footer = document.createElement("div");
-  footer.className = "hidden flex justify-end gap-2 px-4 py-3 border-t border-[#232a33]";
+  footer.className = "hidden flex justify-end gap-2 px-4 py-3 border-t border-line";
 
   dialog.append(header, content, footer);
   overlay.append(dialog);
@@ -1109,14 +1109,14 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
   function makeBackHeader(labelText, labelType) {
     const backBtn = document.createElement("button");
     backBtn.type = "button";
-    backBtn.className = "flex items-center gap-1.5 text-[11px] text-[#7d8896] hover:text-[#e6edf3] transition-colors";
+    backBtn.className = "flex items-center gap-1.5 text-[11px] text-muted hover:text-fg transition-colors";
     backBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M6 1L1 5l5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Back`;
     backBtn.addEventListener("click", showList);
     const newTitle = document.createElement("span");
-    newTitle.className = "flex items-center gap-2 text-[13px] font-medium text-[#e6edf3]";
+    newTitle.className = "flex items-center gap-2 text-[13px] font-medium text-fg";
     newTitle.append(backBtn);
     const paramLabel = document.createElement("span");
-    paramLabel.className = "font-mono text-[#e6edf3]";
+    paramLabel.className = "font-mono text-fg";
     paramLabel.textContent = labelText;
     const badgeEl = document.createElement("span");
     badgeEl.innerHTML = typeBadge(labelType);
@@ -1127,7 +1127,7 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
   function showAdd() {
     header.replaceChildren(makeBackHeader("Add Parameter", null), closeBtn);
     footer.classList.remove("hidden");
-    footer.className = "flex justify-end gap-2 px-4 py-3 border-t border-[#232a33]";
+    footer.className = "flex justify-end gap-2 px-4 py-3 border-t border-line";
     content.replaceChildren(renderAddForm(footer, onAdd, showList, parameters));
   }
 
@@ -1137,14 +1137,14 @@ export function openParamModal(parameters, onSave, onAdd, projectPath, onReload)
 
     header.replaceChildren(makeBackHeader(`{${param.name}}`, param.type), closeBtn);
     footer.classList.remove("hidden");
-    footer.className = "flex items-center px-4 py-3 border-t border-[#232a33]";
+    footer.className = "flex items-center px-4 py-3 border-t border-line";
     footer.innerHTML = "";
 
     // Delete button (left side) — only for params defined in .prm
     if (param.prmFile && projectPath) {
       const delBtn = document.createElement("button");
       delBtn.type = "button";
-      delBtn.className = "h-7 rounded border border-[#4a2020] px-3 text-[11px] text-[#e05252] hover:bg-[#3a1515] hover:border-[#e05252] transition-colors";
+      delBtn.className = "h-7 rounded border border-danger/30 px-3 text-[11px] text-danger hover:bg-danger/15 hover:border-danger transition-colors";
       delBtn.textContent = "Delete";
       delBtn.addEventListener("click", async () => {
         if (!confirm(`Delete parameter "{${param.name}}"? This removes it from the .prm file.`)) return;

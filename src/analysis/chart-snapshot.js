@@ -83,9 +83,9 @@ function measureTable(ctx, table) {
 
 function drawTable(ctx, table, layout, x, y, colors) {
   const { cells, widths, hasSwatch, headerFont, bodyFont } = layout;
-  const text = currentCssVar("--text") || "#1c1e1f";
-  const muted = currentCssVar("--chart-text") || "#65708f";
-  const line = currentCssVar("--line") || "#d6d3c8";
+  const text = currentCssVar("--color-fg");
+  const muted = currentCssVar("--color-muted");
+  const line = currentCssVar("--color-line");
   const isNumeric = (i) => table.columns[i].format !== "text";
   ctx.textBaseline = "middle";
 
@@ -132,12 +132,12 @@ export async function composeChartImage(panel, chart) {
     output.height = height * SCALE;
     const ctx = output.getContext("2d");
     ctx.scale(SCALE, SCALE);
-    ctx.fillStyle = currentCssVar("--surface-raised") || "#ffffff";
+    ctx.fillStyle = currentCssVar("--color-raised");
     ctx.fillRect(0, 0, width, height);
 
     ctx.textBaseline = "top";
-    ctx.fillStyle = currentCssVar("--text") || "#1c1e1f";
-    ctx.font = `bold 20px ${currentCssVar("--font-display")}`;
+    ctx.fillStyle = currentCssVar("--color-fg");
+    ctx.font = `bold 20px ${currentCssVar("--font-sans")}`;
     ctx.fillText(panelTitle(panel), PADDING, PADDING);
 
     const chartY = PADDING + headerHeight;

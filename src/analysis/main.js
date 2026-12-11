@@ -1,6 +1,6 @@
 // Author: Moh. Iqbal Firman Ardiansyah
 import { getProfile, onProfileChange, isModeActive } from "../shell/session.js";
-import { formatHms, parseHms, parsePositiveSeconds } from "./format.js";
+import { formatHms, parseHms, parsePositiveSeconds, chartColor } from "./format.js";
 import {
   state,
   autoGranularitySeconds,
@@ -55,7 +55,6 @@ const els = {
   startTime: document.getElementById("startTime"),
   endTime: document.getElementById("endTime"),
   tpsGranularity: document.getElementById("tpsGranularity"),
-  themeToggle: document.getElementById("themeToggle"),
   loadBtn: document.getElementById("loadBtn"),
   uploadBtn: document.getElementById("uploadBtn"),
   zipInput: document.getElementById("zipInput"),
@@ -83,8 +82,8 @@ const els = {
   copyTpsModalBtn: document.getElementById("copyTpsModalBtn"),
 };
 
-const STATUS_BASE = "min-h-[18px] text-(--chart-text) text-[11px] mt-2.5";
-const STATUS_ERR = "min-h-[18px] text-(--danger) text-[11px] mt-2.5 font-medium";
+const STATUS_BASE = "min-h-[18px] text-muted text-[11px] mt-2.5";
+const STATUS_ERR = "min-h-[18px] text-danger text-[11px] mt-2.5 font-medium";
 
 function setStatus(text, isError = false) {
   els.status.className = isError ? STATUS_ERR : STATUS_BASE;
@@ -164,7 +163,6 @@ function applySelection(key, allSeries) {
 }
 
 function seriesFromFlatRows(rows) {
-  const colors = ["#00bf8f", "#2f7df6", "#ff416d", "#8b5cf6", "#11c5e5", "#a56b00"];
   const grouped = new Map();
   for (const row of rows) {
     const current = grouped.get(row.name) ?? [];
@@ -173,7 +171,7 @@ function seriesFromFlatRows(rows) {
   }
   return [...grouped.entries()].map(([name, points], index) => ({
     name,
-    color: colors[index % colors.length],
+    color: chartColor(index),
     points: points.sort((a, b) => a.x - b.x),
   }));
 }
@@ -645,12 +643,6 @@ function refreshOpenModals() {
   }
 }
 
-function applyTheme(theme) {
-  document.body.dataset.theme = theme;
-  els.themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
-  localStorage.setItem("loadrunnerTheme", theme);
-  renderActivePage();
-}
 
 function syncToolbarHeight() {
   const toolbar = document.getElementById("toolbar");
@@ -689,7 +681,6 @@ els.exportXlsxBtn.addEventListener("click", () => {
   if (!sheetCount) return;
   setStatus(`Exported ${sheetCount} tabel ke XLSX`);
 });
-els.themeToggle.addEventListener("click", () => applyTheme(document.body.dataset.theme === "dark" ? "light" : "dark"));
 els.applyTpsGranularityBtn.addEventListener("click", applyTpsGranularity);
 els.resetTpsGranularityBtn.addEventListener("click", resetTpsGranularity);
 els.applyTimeBtn.addEventListener("click", applyTimeFilter);
@@ -772,10 +763,7 @@ window.addEventListener("lr-web:mode", (event) => {
 onSeriesSearchChange(() => renderActivePage());
 
 setupChartPanelActions();
-// Halaman harus terpasang sebelum tema applies: applyTheme() menggambar ulang halaman aktif untuk
-// menggambar ulang canvas dengan warna tema baru, jadi outlet-nya sudah harus berisi template.
 navigate();
-applyTheme(localStorage.getItem("loadrunnerTheme") === "dark" ? "dark" : "light");
 els.resultPath.value = localStorage.getItem("loadrunnerLastPath") || "";
 syncToolbarHeight();
 new ResizeObserver(syncToolbarHeight).observe(document.getElementById("toolbar"));

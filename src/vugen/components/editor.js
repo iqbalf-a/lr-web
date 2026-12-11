@@ -49,16 +49,16 @@ const pendingLineField = StateField.define({
 
 const PENDING_THEME = EditorView.baseTheme({
   ".cm-pending-line": {
-    backgroundColor: "rgba(210,162,76,0.30) !important",
-    boxShadow: "inset 3px 0 0 #d2a24c",
+    backgroundColor: "color-mix(in srgb, var(--color-accent) 30%, transparent) !important",
+    boxShadow: "inset 3px 0 0 var(--color-accent)",
     animation: "cm-pending-pulse 1.2s ease-in-out infinite",
   },
   ".cm-pending-line .cm-gutterElement": {
-    color: "#d2a24c !important",
+    color: "var(--color-accent) !important",
   },
   "@keyframes cm-pending-pulse": {
-    "0%,100%": { backgroundColor: "rgba(210,162,76,0.22)" },
-    "50%": { backgroundColor: "rgba(210,162,76,0.40)" },
+    "0%,100%": { backgroundColor: "color-mix(in srgb, var(--color-accent) 22%, transparent)" },
+    "50%": { backgroundColor: "color-mix(in srgb, var(--color-accent) 40%, transparent)" },
   },
 });
 
@@ -73,15 +73,15 @@ const searchMatchField = StateField.define({
   provide: f => EditorView.decorations.from(f),
 });
 const SEARCH_THEME = EditorView.baseTheme({
-  ".cm-smatch":     { backgroundColor: "rgba(97,175,239,.18)", borderRadius: "2px" },
-  ".cm-smatch-cur": { backgroundColor: "rgba(210,162,76,.55)", borderRadius: "2px", outline: "1px solid #d2a24c" },
+  ".cm-smatch":     { backgroundColor: "color-mix(in srgb, var(--color-info) 18%, transparent)", borderRadius: "2px" },
+  ".cm-smatch-cur": { backgroundColor: "color-mix(in srgb, var(--color-accent) 55%, transparent)", borderRadius: "2px", outline: "1px solid var(--color-accent)" },
 });
 const normalMatchMark  = Decoration.mark({ class: "cm-smatch" });
 const currentMatchMark = Decoration.mark({ class: "cm-smatch-cur" });
 
 // ── Function-call highlights ─────────────────────────────────────────────────
 const FN_HIGHLIGHT_THEME = EditorView.theme({
-  ".cm-fn-vugen, .cm-fn-vugen span": { color: "#61afef !important" },
+  ".cm-fn-vugen, .cm-fn-vugen span": { color: "var(--color-info) !important" },
   ".cm-fn-user, .cm-fn-user span":   { color: "#e5c07b !important" },
 });
 
@@ -207,8 +207,8 @@ const BP_THEME = EditorView.baseTheme({
     lineHeight: "1",
     userSelect: "none",
   },
-  ".cm-bp-dot--on": { color: "#ef4444" },
-  ".cm-bp-dot--ghost": { color: "#ef4444", opacity: "0" },
+  ".cm-bp-dot--on": { color: "var(--color-danger)" },
+  ".cm-bp-dot--ghost": { color: "var(--color-danger)", opacity: "0" },
 });
 
 const bpGutter = gutter({
@@ -242,14 +242,14 @@ const bpGutter = gutter({
 });
 
 const THEME = EditorView.theme({
-  "&": { height: "100%", fontSize: "12.5px", backgroundColor: "#0e1116" },
+  "&": { height: "100%", fontSize: "12.5px", backgroundColor: "var(--color-page)" },
   ".cm-scroller": {
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     lineHeight: "1.55",
   },
-  ".cm-gutters": { backgroundColor: "#121821", border: "none" },
+  ".cm-gutters": { backgroundColor: "var(--color-sunken)", border: "none" },
   // Search panel
-  ".cm-panels-bottom": { backgroundColor: "#141922", borderTop: "1px solid #232a33" },
+  ".cm-panels-bottom": { backgroundColor: "var(--color-surface)", borderTop: "1px solid var(--color-line)" },
   ".cm-search": {
     display: "flex",
     flexWrap: "wrap",
@@ -263,34 +263,34 @@ const THEME = EditorView.theme({
     display: "inline-flex",
     alignItems: "center",
     gap: "4px",
-    color: "#aab4c0",
+    color: "var(--color-fg-subtle)",
   },
-  ".cm-search input[type=checkbox]": { accentColor: "#d2a24c" },
+  ".cm-search input[type=checkbox]": { accentColor: "var(--color-accent)" },
   ".cm-textfield": {
     height: "26px",
     width: "220px",
-    backgroundColor: "#0f141a",
-    border: "1px solid #2a3644",
+    backgroundColor: "var(--color-sunken)",
+    border: "1px solid var(--color-line-strong)",
     borderRadius: "3px",
-    color: "#e6edf3",
+    color: "var(--color-fg)",
     padding: "0 6px",
     fontSize: "12px",
     outline: "none",
     boxSizing: "border-box",
   },
-  ".cm-textfield:focus": { borderColor: "#d2a24c" },
+  ".cm-textfield:focus": { borderColor: "var(--color-accent)" },
   ".cm-button": {
     height: "26px",
     padding: "0 10px",
-    backgroundColor: "#1b212b",
-    border: "1px solid #2a3644",
+    backgroundColor: "var(--color-raised)",
+    border: "1px solid var(--color-line-strong)",
     borderRadius: "3px",
-    color: "#e6edf3",
+    color: "var(--color-fg)",
     fontSize: "12px",
     backgroundImage: "none",
     cursor: "pointer",
   },
-  ".cm-button:hover": { borderColor: "#3a4553" },
+  ".cm-button:hover": { borderColor: "var(--color-line-hover)" },
   "button[name=close]": {
     marginLeft: "auto",
     width: "20px",
@@ -301,19 +301,19 @@ const THEME = EditorView.theme({
     justifyContent: "center",
     backgroundColor: "transparent",
     border: "none",
-    color: "#7d8896",
+    color: "var(--color-muted)",
     fontSize: "14px",
     cursor: "pointer",
     backgroundImage: "none",
   },
-  "button[name=close]:hover": { color: "#e6edf3" },
+  "button[name=close]:hover": { color: "var(--color-fg)" },
   // Search match highlight
   ".cm-searchMatch": {
-    backgroundColor: "rgba(210,162,76,.25)",
-    outline: "1px solid rgba(210,162,76,.5)",
+    backgroundColor: "color-mix(in srgb, var(--color-accent) 25%, transparent)",
+    outline: "1px solid color-mix(in srgb, var(--color-accent) 50%, transparent)",
     borderRadius: "2px",
   },
-  ".cm-searchMatch-selected": { backgroundColor: "rgba(210,162,76,.5)" },
+  ".cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--color-accent) 50%, transparent)" },
 });
 
 // ── Minimap ───────────────────────────────────────────────────────────────────
@@ -334,7 +334,7 @@ function _buildMinimap(containerEl, view) {
   };
 
   const wrap = document.createElement('div');
-  wrap.style.cssText = `width:${W}px;flex-shrink:0;position:relative;overflow:hidden;border-left:1px solid #232a33;`;
+  wrap.style.cssText = `width:${W}px;flex-shrink:0;position:relative;overflow:hidden;border-left:1px solid var(--color-line);`;
 
   const canvas = document.createElement('canvas');
   canvas.style.cssText = `position:absolute;left:0;top:0;width:${W}px;cursor:ns-resize;user-select:none;`;
@@ -607,33 +607,33 @@ export function createEditor(root, { onChange, onBreakpointsChange } = {}) {
   // ── Search modal DOM ────────────────────────────────────────────────────────
   const _modalStyle = document.createElement('style');
   _modalStyle.textContent = `
-    #_cmSM{position:fixed;z-index:200;background:#1a2030;border:1px solid #2d3748;border-radius:6px;
-      box-shadow:0 4px 20px rgba(0,0,0,.55);font-family:ui-monospace,monospace;font-size:12px;color:#abb2bf;min-width:340px}
+    #_cmSM{position:fixed;z-index:200;background:var(--color-hover);border:1px solid var(--color-line-strong);border-radius:6px;
+      box-shadow:0 4px 20px rgba(0,0,0,.55);font-family:ui-monospace,monospace;font-size:12px;color:var(--color-fg-subtle);min-width:340px}
     #_cmSM .sm-row{display:flex;align-items:center;gap:3px;padding:5px 7px}
-    #_cmSM .sm-rrow{padding-top:2px;padding-bottom:6px;border-top:1px solid #232a33}
-    #_cmSM .sm-in{flex:1;min-width:0;background:#0e1116;border:1px solid #2d3748;border-radius:3px;
-      color:#abb2bf;font-size:12px;padding:3px 7px;outline:none}
-    #_cmSM .sm-in:focus{border-color:#61afef}
+    #_cmSM .sm-rrow{padding-top:2px;padding-bottom:6px;border-top:1px solid var(--color-line)}
+    #_cmSM .sm-in{flex:1;min-width:0;background:var(--color-page);border:1px solid var(--color-line-strong);border-radius:3px;
+      color:var(--color-fg-subtle);font-size:12px;padding:3px 7px;outline:none}
+    #_cmSM .sm-in:focus{border-color:var(--color-info)}
     #_cmSM .sm-opt,#_cmSM .sm-nav{background:none;border:1px solid transparent;border-radius:3px;
-      color:#7d8896;cursor:pointer;font-size:11px;padding:2px 5px;line-height:1.3}
-    #_cmSM .sm-opt:hover,#_cmSM .sm-nav:hover{background:#2d3748;color:#abb2bf}
-    #_cmSM .sm-opt.on{border-color:#61afef55;background:#61afef22;color:#61afef}
-    #_cmSM .sm-sep{width:1px;height:14px;background:#2d3748;margin:0 3px;flex-shrink:0}
-    #_cmSM .sm-cnt{color:#5b6572;font-size:11px;min-width:38px;text-align:center;white-space:nowrap}
-    #_cmSM .sm-btn{background:#1b212b;border:1px solid #2a3644;border-radius:3px;
-      color:#c9d1d9;cursor:pointer;font-size:11px;padding:2px 8px;white-space:nowrap;line-height:1.5}
-    #_cmSM .sm-btn:hover{border-color:#3a4553;color:#e6edf3}
+      color:var(--color-muted);cursor:pointer;font-size:11px;padding:2px 5px;line-height:1.3}
+    #_cmSM .sm-opt:hover,#_cmSM .sm-nav:hover{background:var(--color-line-strong);color:var(--color-fg-subtle)}
+    #_cmSM .sm-opt.on{border-color:#61afef55;background:#61afef22;color:var(--color-info)}
+    #_cmSM .sm-sep{width:1px;height:14px;background:var(--color-line-strong);margin:0 3px;flex-shrink:0}
+    #_cmSM .sm-cnt{color:var(--color-dim);font-size:11px;min-width:38px;text-align:center;white-space:nowrap}
+    #_cmSM .sm-btn{background:var(--color-raised);border:1px solid var(--color-line-strong);border-radius:3px;
+      color:var(--color-fg-soft);cursor:pointer;font-size:11px;padding:2px 8px;white-space:nowrap;line-height:1.5}
+    #_cmSM .sm-btn:hover{border-color:var(--color-line-hover);color:var(--color-fg)}
     #_cmSM .sm-tog{background:none;border:1px solid transparent;border-radius:3px;
-      color:#7d8896;cursor:pointer;font-size:9px;padding:2px 4px;line-height:1.3;flex-shrink:0}
-    #_cmSM .sm-tog:hover{background:#2d3748;color:#abb2bf}
-    #_cmSM .sm-tog.on{color:#61afef}
-    #_cmSM .sm-x{background:none;border:none;color:#5b6572;cursor:pointer;font-size:16px;padding:0 3px;line-height:1}
-    #_cmSM .sm-x:hover{color:#abb2bf}
+      color:var(--color-muted);cursor:pointer;font-size:9px;padding:2px 4px;line-height:1.3;flex-shrink:0}
+    #_cmSM .sm-tog:hover{background:var(--color-line-strong);color:var(--color-fg-subtle)}
+    #_cmSM .sm-tog.on{color:var(--color-info)}
+    #_cmSM .sm-x{background:none;border:none;color:var(--color-dim);cursor:pointer;font-size:16px;padding:0 3px;line-height:1}
+    #_cmSM .sm-x:hover{color:var(--color-fg-subtle)}
     #_cmSM .sm-spc{width:17px;flex-shrink:0}
-    #_cmSM .sm-srow{padding:3px 7px 5px;border-top:1px solid #232a33;display:flex;align-items:center;gap:3px}
-    #_cmSM .sm-sco{background:none;border:1px solid transparent;border-radius:3px;color:#7d8896;cursor:pointer;font-size:10px;padding:2px 6px;line-height:1.4}
-    #_cmSM .sm-sco:hover{background:#2d3748;color:#abb2bf}
-    #_cmSM .sm-sco.on{border-color:#61afef55;background:#61afef22;color:#61afef}
+    #_cmSM .sm-srow{padding:3px 7px 5px;border-top:1px solid var(--color-line);display:flex;align-items:center;gap:3px}
+    #_cmSM .sm-sco{background:none;border:1px solid transparent;border-radius:3px;color:var(--color-muted);cursor:pointer;font-size:10px;padding:2px 6px;line-height:1.4}
+    #_cmSM .sm-sco:hover{background:var(--color-line-strong);color:var(--color-fg-subtle)}
+    #_cmSM .sm-sco.on{border-color:#61afef55;background:#61afef22;color:var(--color-info)}
   `;
   document.head.appendChild(_modalStyle);
 
@@ -654,7 +654,7 @@ export function createEditor(root, { onChange, onBreakpointsChange } = {}) {
     <button class="sm-x"   data-role="close" title="Close (Esc)">×</button>
   </div>
   <div class="sm-srow">
-    <span style="font-size:10px;color:#5b6572;flex-shrink:0">in:</span>
+    <span style="font-size:10px;color:var(--color-dim);flex-shrink:0">in:</span>
     <button class="sm-sco on" data-sm-scope="file"      title="Search in current file">File</button>
     <button class="sm-sco"    data-sm-scope="selection" title="Search in selection">Selection</button>
     <button class="sm-sco"    data-sm-scope="project"   title="Search all project files">Project</button>
@@ -718,7 +718,7 @@ export function createEditor(root, { onChange, onBreakpointsChange } = {}) {
       _applyHighlights(_smMatches, 0);
     } else {
       _smCountEl.textContent = 'Not found';
-      _smInput.style.borderColor = '#e06c75';
+      _smInput.style.borderColor = 'var(--color-danger)';
       view.dispatch({ effects: searchMatchEffect.of(Decoration.none) });
     }
   }

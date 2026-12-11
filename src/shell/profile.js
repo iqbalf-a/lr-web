@@ -1,9 +1,8 @@
 // src/shell/profile.js — layar pilih profile bersama VuGen + Analysis (asal: lra-web src/profile.js).
 // Admin bisa mengelola profile dan cache result Analysis dari sini.
 // Author: Moh. Iqbal Firman Ardiansyah
-const CARD = "border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) cursor-pointer";
-const INPUT = "h-8 flex-1 px-2.5 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) text-[12.5px]";
-const MONO = 'style="font-family: var(--font-mono);"';
+const CARD = "border border-line rounded-[3px] bg-raised text-fg cursor-pointer";
+const INPUT = "h-8 flex-1 px-2.5 border border-line rounded-[3px] bg-raised text-fg text-[12.5px]";
 
 async function api(path, init) {
   const response = await fetch(path, init);
@@ -42,58 +41,58 @@ async function render(admin, done, prefetched) {
       <div class="w-full max-w-120">
         <div class="mb-6 text-center">
           <div class="text-[22px] font-bold tracking-tight">LR Web</div>
-          <div class="mt-1 text-[11px] text-(--chart-text)" ${MONO}>${admin ? "Admin - kelola profile" : "Pilih profile"}</div>
+          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin - kelola profile" : "Pilih profile"}</div>
         </div>
         ${admin ? `
           <div class="mb-4 space-y-1.5">${profiles.map((p) => `
             <div class="flex items-center justify-between ${CARD} px-3 py-1.5 cursor-default">
-              <span class="text-[12.5px]" ${MONO}>${esc(p)}</span>
-              <button data-del="${esc(p)}" class="text-[11px] text-(--chart-text) hover:text-(--danger) cursor-pointer">Hapus</button>
-            </div>`).join("") || `<p class="text-center text-[12px] text-(--chart-text)">Belum ada profile. Tambahkan lewat form di bawah.</p>`}</div>
+              <span class="text-[12.5px] font-mono">${esc(p)}</span>
+              <button data-del="${esc(p)}" class="text-[11px] text-muted hover:text-danger cursor-pointer">Hapus</button>
+            </div>`).join("") || `<p class="text-center text-[12px] text-muted">Belum ada profile. Tambahkan lewat form di bawah.</p>`}</div>
           <div class="flex gap-2">
             <input data-new placeholder="nama profile baru" spellcheck="false" class="${INPUT}">
             <button data-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Tambah</button>
           </div>
-          <div class="mt-6 border-t border-(--line) pt-4">
-            <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-(--chart-text)" ${MONO}>
+          <div class="mt-6 border-t border-line pt-4">
+            <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
               <span>Cache result - ${caches.length} item, ${formatSize(totalBytes)}</span>
               ${caches.length ? `<span class="flex gap-3">
-                <button data-del-sel class="uppercase hover:text-(--danger) cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:text-inherit"></button>
-                <button data-del-all class="uppercase hover:text-(--danger) cursor-pointer">Hapus semua</button>
+                <button data-del-sel class="uppercase hover:text-danger cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:text-inherit"></button>
+                <button data-del-all class="uppercase hover:text-danger cursor-pointer">Hapus semua</button>
               </span>` : ""}
             </div>
-            ${caches.length ? `<label class="mb-1.5 flex items-center gap-2 text-[11px] text-(--chart-text) cursor-pointer" ${MONO}>
+            ${caches.length ? `<label class="mb-1.5 flex items-center gap-2 text-[11px] text-muted cursor-pointer font-mono">
               <input type="checkbox" data-sel-page> Pilih semua di halaman ini
             </label>` : ""}
             <div class="space-y-1.5">${pageCaches.map((c) => `
               <div class="flex items-center gap-3 ${CARD} px-3 py-1.5 cursor-default">
                 <input type="checkbox" data-sel="${c.key}" ${selected.has(c.key) ? "checked" : ""} class="shrink-0 cursor-pointer">
-                <div class="min-w-0 flex-1 text-[11.5px]" ${MONO}>
+                <div class="min-w-0 flex-1 text-[11.5px] font-mono">
                   <div class="truncate" title="${esc(c.label)}">${esc(c.label) || c.key}</div>
-                  <div class="text-(--chart-text)">${esc(c.owners.join(", ") || "(tanpa owner)")} - ${formatSize(c.bytes)} - ${new Date(c.modified).toLocaleString("id-ID")}</div>
+                  <div class="text-muted">${esc(c.owners.join(", ") || "(tanpa owner)")} - ${formatSize(c.bytes)} - ${new Date(c.modified).toLocaleString("id-ID")}</div>
                 </div>
-                <button data-open-cache="${c.key}" class="shrink-0 text-[11px] text-(--signal) hover:underline cursor-pointer">Buka</button>
-                <button data-del-cache="${c.key}" class="shrink-0 text-[11px] text-(--chart-text) hover:text-(--danger) cursor-pointer">Hapus</button>
-              </div>`).join("") || `<p class="text-center text-[12px] text-(--chart-text)">Cache kosong.</p>`}</div>
-            ${pages > 1 ? `<div class="mt-2 flex items-center justify-center gap-3 text-[11px] text-(--chart-text)" ${MONO}>
-              <button data-page="-1" ${cachePage === 0 ? "disabled" : ""} class="cursor-pointer hover:text-(--text) disabled:opacity-40 disabled:cursor-default">&lt; Sebelumnya</button>
+                <button data-open-cache="${c.key}" class="shrink-0 text-[11px] text-accent hover:underline cursor-pointer">Buka</button>
+                <button data-del-cache="${c.key}" class="shrink-0 text-[11px] text-muted hover:text-danger cursor-pointer">Hapus</button>
+              </div>`).join("") || `<p class="text-center text-[12px] text-muted">Cache kosong.</p>`}</div>
+            ${pages > 1 ? `<div class="mt-2 flex items-center justify-center gap-3 text-[11px] text-muted font-mono">
+              <button data-page="-1" ${cachePage === 0 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">&lt; Sebelumnya</button>
               <span>Hal ${cachePage + 1} / ${pages}</span>
-              <button data-page="1" ${cachePage === pages - 1 ? "disabled" : ""} class="cursor-pointer hover:text-(--text) disabled:opacity-40 disabled:cursor-default">Berikutnya &gt;</button>
+              <button data-page="1" ${cachePage === pages - 1 ? "disabled" : ""} class="cursor-pointer hover:text-fg disabled:opacity-40 disabled:cursor-default">Berikutnya &gt;</button>
             </div>` : ""}
           </div>
-          <div class="mt-5 text-center"><button data-back class="text-[11px] text-(--chart-text) hover:text-(--text) cursor-pointer" ${MONO}>Lanjut sebagai user biasa</button></div>
+          <div class="mt-5 text-center"><button data-back class="text-[11px] text-muted hover:text-fg cursor-pointer font-mono">Lanjut sebagai user biasa</button></div>
         ` : `
           <div class="mb-6 grid grid-cols-3 gap-3">${profiles.map((p) => `
-            <button data-pick="${esc(p)}" class="${CARD} px-3 py-3.5 text-[12.5px] hover:border-(--signal)" ${MONO}>${esc(p)}</button>`).join("")}</div>
-          <div class="border-t border-(--line) pt-4">
-            <div class="mb-1.5 text-[10px] uppercase tracking-[0.08em] text-(--chart-text)" ${MONO}>Admin</div>
+            <button data-pick="${esc(p)}" class="${CARD} px-3 py-3.5 text-[12.5px] hover:border-accent font-mono">${esc(p)}</button>`).join("")}</div>
+          <div class="border-t border-line pt-4">
+            <div class="mb-1.5 text-[10px] uppercase tracking-[0.08em] text-muted font-mono">Admin</div>
             <div class="flex gap-2">
               <input data-admin placeholder="ketik admin lalu Enter" spellcheck="false" class="${INPUT}">
               <button data-admin-go class="h-8 px-3 ${CARD} text-[12px] font-medium">Masuk</button>
             </div>
           </div>
         `}
-        <p data-error hidden class="mt-3 text-[11.5px] text-(--danger)"></p>
+        <p data-error hidden class="mt-3 text-[11.5px] text-danger"></p>
       </div>
     </div>`;
 
@@ -189,9 +188,9 @@ async function render(admin, done, prefetched) {
 export function showProfilePicker() {
   if (!overlay) {
     overlay = document.createElement("div");
-    overlay.className = "fixed inset-0 z-300 overflow-y-auto bg-(--surface) text-(--text)";
+    overlay.className = "fixed inset-0 z-300 overflow-y-auto bg-surface text-fg";
     // Dipakai bersama VuGen dan Analysis: font diset di sini, bukan diwarisi dari body mode Analysis.
-    overlay.style.fontFamily = "var(--font-display)";
+    overlay.style.fontFamily = "var(--font-sans)";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", "Pilih profile");

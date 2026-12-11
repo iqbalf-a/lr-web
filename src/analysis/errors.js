@@ -1,9 +1,8 @@
-import { formatHms, parseHms, escapeHtml, fmtNumber } from "./format.js";
+import { formatHms, parseHms, escapeHtml, fmtNumber, chartColor } from "./format.js";
 import { state, sortRows } from "./state.js";
 import { drawMultiLineChart } from "./charts.js";
 import { newProgressToken, startLoadingOverlay, finishLoadingOverlay, setProgress } from "./progress.js";
 
-const COLORS = ["#ff416d", "#2f7df6", "#00bf8f", "#8b5cf6", "#11c5e5", "#a56b00"];
 // Di atas batas ini bucket kosong tidak diisi nol, supaya chart tidak menggambar puluhan ribu titik.
 const MAX_FILLED_BUCKETS = 2000;
 const EMPTY_FILTER = { scriptId: "", code: "", message: "", start: null, end: null };
@@ -103,7 +102,7 @@ function errorSeries(rows, from, to, granularity) {
   const steps = Math.floor((to - firstBucket) / granularity) + 1;
   return [...countsByName.entries()].map(([name, counts], index) => ({
     name,
-    color: COLORS[index % COLORS.length],
+    color: chartColor(index),
     // Bucket tanpa error diisi nol; tanpa itu garis chart menyambung lurus melewati jeda tanpa error.
     points: steps <= MAX_FILLED_BUCKETS
       ? Array.from({ length: steps }, (_, i) => {
@@ -155,7 +154,7 @@ function copyable(content, value) {
 }
 
 function cell(content, cls = "text-right whitespace-nowrap", title = "") {
-  return `<td class="px-3.5 py-2.25 border-b border-(--line) ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}>${content}</td>`;
+  return `<td class="px-3.5 py-2.25 border-b border-line ${cls}"${title ? ` title="${escapeHtml(title)}"` : ""}>${content}</td>`;
 }
 
 function renderRows(rows) {
@@ -163,7 +162,7 @@ function renderRows(rows) {
     return `<tr><td colspan="10" class="px-3.5 py-3 text-left muted">Tidak ada error untuk filter ini.</td></tr>`;
   }
   return rows.map((row) => `
-    <tr class="hover:bg-(--surface) align-top">
+    <tr class="hover:bg-surface align-top">
       ${cell(copyable(escapeHtml(row.scriptName), row.scriptName), "text-left whitespace-nowrap has-copy")}
       ${cell(row.errorCode, "text-right whitespace-nowrap fail")}
       ${cell(row.apiCode ?? "-", `text-right whitespace-nowrap ${row.apiCode ? "fail" : "muted"}`)}

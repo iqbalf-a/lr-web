@@ -27,10 +27,10 @@ export function renderMetrics(target, transactions, start, end) {
   ];
 
   target.innerHTML = items.map(([label, value, sub]) => `
-    <div class="border border-(--line) bg-(--surface-raised) rounded-[3px] p-[12px_14px]">
-      <div class="text-(--chart-text) text-[10px] font-medium uppercase tracking-[0.09em]" style="font-family: var(--font-mono);">${label}</div>
-      <div class="mt-1.5 text-(--text) text-[18px] font-medium" style="font-family: var(--font-mono);">${value}</div>
-      <div class="mt-1 text-(--chart-text) text-[11px]" style="font-family: var(--font-mono);">${sub}</div>
+    <div class="border border-line bg-raised rounded-[3px] p-[12px_14px]">
+      <div class="text-muted text-[10px] font-medium uppercase tracking-[0.09em] font-mono">${label}</div>
+      <div class="mt-1.5 text-fg text-[18px] font-medium font-mono">${value}</div>
+      <div class="mt-1 text-muted text-[11px] font-mono">${sub}</div>
     </div>
   `).join("");
 }
@@ -49,20 +49,20 @@ export function renderTable(transactions, tbody, showAllBtn, tableKey) {
 // dibuat. Modal dan tabel ringkasan tidak punya kolom itu, jadi biarkan null.
 export function renderTransactionRows(transactions, tbody = null) {
   return transactions.map((tx) => `
-    <tr class="hover:bg-(--surface)">
+    <tr class="hover:bg-surface">
       ${tbody ? seriesPickCell(tbody, tx.name) : ""}
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-left whitespace-nowrap">${escapeHtml(tx.name)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-left whitespace-nowrap muted">${escapeHtml(tx.groupName ?? "-")}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.min)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.avg)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.max)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.stdDeviation)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.percentile90)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.percentile95)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtSeconds(tx.percentile99)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap ok">${fmtNumber(tx.success)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap fail">${fmtNumber(tx.fail)}</td>
-      <td class="px-3.5 py-2.25 border-b border-(--line) text-right whitespace-nowrap">${fmtNumber(tx.samples)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-left whitespace-nowrap">${escapeHtml(tx.name)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-left whitespace-nowrap muted">${escapeHtml(tx.groupName ?? "-")}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.min)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.avg)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.max)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.stdDeviation)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.percentile90)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.percentile95)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtSeconds(tx.percentile99)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap ok">${fmtNumber(tx.success)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap fail">${fmtNumber(tx.fail)}</td>
+      <td class="px-3.5 py-2.25 border-b border-line text-right whitespace-nowrap">${fmtNumber(tx.samples)}</td>
     </tr>
   `).join("");
 }
@@ -95,7 +95,7 @@ export function closeTransactionModal(els) {
 }
 
 const TPS_HEAD_CELL = (sortKey, label, align = "right") => `
-  <th class="px-3.5 py-2.5 border-b border-(--line) text-${align} text-(--chart-text) text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap cursor-pointer select-none" data-sort="${sortKey}">${label} <span class="sort-indicator text-(--signal)"></span></th>
+  <th class="px-3.5 py-2.5 border-b border-line text-${align} text-muted text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap cursor-pointer select-none" data-sort="${sortKey}">${label} <span class="sort-indicator text-accent"></span></th>
 `;
 
 // Definisi kolomnya ada di tps-columns.js supaya halaman, modal, dan sheet XLSX tidak bisa berbeda.
@@ -148,7 +148,7 @@ export function updateTpsGranularityHeaders() {
 }
 
 function tpsCell(value, align = "right", cls = "") {
-  return `<td class="px-3.5 py-2.25 border-b border-(--line) text-${align} whitespace-nowrap ${cls}">${value}</td>`;
+  return `<td class="px-3.5 py-2.25 border-b border-line text-${align} whitespace-nowrap ${cls}">${value}</td>`;
 }
 
 const TPS_CELL_RENDERERS = {
@@ -167,7 +167,7 @@ const TPS_CELL_RENDERERS = {
 export function renderTpsSummaryRows(rows, mode = "transaction", tbody = null) {
   const columns = columnsFor(mode);
   return rows.map((tx) => `
-    <tr class="hover:bg-(--surface)">
+    <tr class="hover:bg-surface">
       ${tbody ? seriesPickCell(tbody, tx.name) : ""}
       ${columns.map((column) => TPS_CELL_RENDERERS[column.key](tx)).join("")}
     </tr>

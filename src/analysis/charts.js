@@ -1,4 +1,4 @@
-import { formatHms, currentCssVar, escapeHtml } from "./format.js";
+import { formatHms, currentCssVar, escapeHtml, chartColor } from "./format.js";
 import { state, graphByType, resolveSelection, rowsByMeasurement } from "./state.js";
 import { composeChartImage } from "./chart-snapshot.js";
 
@@ -263,13 +263,13 @@ export function setupChartPanelActions() {
     const title = panel.querySelector(".panel-title");
     if (!title) return;
 
-    const buttonClass = "panel-action-btn h-6 min-w-12 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--chart-text) text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer";
+    const buttonClass = "panel-action-btn font-mono h-6 min-w-12 px-2.25 border border-line rounded-[3px] bg-raised text-muted text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer";
     const actions = document.createElement("div");
     actions.className = "panel-actions flex gap-1.5 ml-auto items-center";
     actions.innerHTML = `
-      <button class="${buttonClass}" type="button" data-chart-action="expand" style="font-family: var(--font-mono);">Expand</button>
-      <button class="${buttonClass}" type="button" data-chart-action="download" title="Download grafik sebagai PNG" style="font-family: var(--font-mono);">${DOWNLOAD_ICON}PNG</button>
-      <button class="${buttonClass}" type="button" data-chart-action="copy" title="Salin grafik sebagai gambar" style="font-family: var(--font-mono);">${COPY_ICON}PNG</button>
+      <button class="${buttonClass}" type="button" data-chart-action="expand">Expand</button>
+      <button class="${buttonClass}" type="button" data-chart-action="download" title="Download grafik sebagai PNG">${DOWNLOAD_ICON}PNG</button>
+      <button class="${buttonClass}" type="button" data-chart-action="copy" title="Salin grafik sebagai gambar">${COPY_ICON}PNG</button>
     `;
     title.appendChild(actions);
     panel.dataset.actionsReady = "true";
@@ -558,17 +558,17 @@ export function baseChartOptions(xMin = null, xMax = null) {
           pointStyle: "line",
           boxWidth: 28,
           boxHeight: 4,
-          color: currentCssVar("--chart-text") || "#65708f",
-          font: { family: "JetBrains Mono, Consolas, SFMono-Regular, monospace", size: 11 },
+          color: currentCssVar("--color-muted"),
+          font: { family: currentCssVar("--font-mono"), size: 11 },
         },
       },
       tooltip: {
-        backgroundColor: "rgba(5, 7, 13, 0.94)",
-        borderColor: "rgba(255, 255, 255, 0.14)",
+        backgroundColor: currentCssVar("--color-sunken"),
+        borderColor: currentCssVar("--color-line-strong"),
         borderWidth: 1,
         displayColors: true,
-        titleFont: { family: "JetBrains Mono, Consolas, SFMono-Regular, monospace", size: 12, weight: "bold" },
-        bodyFont: { family: "JetBrains Mono, Consolas, SFMono-Regular, monospace", size: 12 },
+        titleFont: { family: currentCssVar("--font-mono"), size: 12, weight: "bold" },
+        bodyFont: { family: currentCssVar("--font-mono"), size: 12 },
         callbacks: {
           title(items) {
             const x = items[0]?.raw?.x ?? items[0]?.label;
@@ -589,19 +589,19 @@ export function baseChartOptions(xMin = null, xMax = null) {
         grid: { display: false },
         border: { display: false },
         ticks: {
-          color: currentCssVar("--chart-text") || "#65708f",
-          font: { family: "JetBrains Mono, Consolas, SFMono-Regular, monospace", size: 11 },
+          color: currentCssVar("--color-muted"),
+          font: { family: currentCssVar("--font-mono"), size: 11 },
           callback: (value) => formatHms(value),
           maxTicksLimit: 7,
         },
       },
       y: {
         beginAtZero: true,
-        grid: { color: currentCssVar("--grid-line") || "rgba(114, 126, 160, 0.14)" },
+        grid: { color: currentCssVar("--color-grid") },
         border: { display: false },
         ticks: {
-          color: currentCssVar("--chart-text") || "#65708f",
-          font: { family: "JetBrains Mono, Consolas, SFMono-Regular, monospace", size: 11 },
+          color: currentCssVar("--color-muted"),
+          font: { family: currentCssVar("--font-mono"), size: 11 },
         },
       },
     },
@@ -646,11 +646,10 @@ export function drawMultiLineChart(canvas, seriesList, xMinOverride = null, xMax
 
 export function transactionSeries(graphType, start, end, mapper) {
   const graph = graphByType(graphType);
-  const colors = ["#00bf8f", "#2f7df6", "#ff416d", "#8b5cf6", "#11c5e5", "#a56b00"];
   const grouped = rowsByMeasurement(graph, start, end);
   return [...grouped.entries()].map(([name, rows], index) => ({
     name,
-    color: colors[index % colors.length],
+    color: chartColor(index),
     points: mapper([...rows].sort((a, b) => a.elapsedSeconds - b.elapsedSeconds)),
   }));
 }

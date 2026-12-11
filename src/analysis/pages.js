@@ -1,5 +1,5 @@
 import { state, sortRows, resolveGroup, DEFAULT_TPS_FILTERS } from "./state.js";
-import { escapeHtml, formatHms, formatClockAt } from "./format.js";
+import { escapeHtml, formatHms, formatClockAt, chartColor } from "./format.js";
 import { TPS_MODE_COLUMNS, overallColumns } from "./tps-columns.js";
 import {
   drawMultiLineChart,
@@ -44,12 +44,12 @@ function bindOnce(node, handler) {
 // kelas, id, data-chart-selector, data-tps-filter, dan data-table harus tetap sama supaya renderer
 // di tables.js/sitescope.js/lgmonitor.js/errors.js tidak perlu tahu soal halaman.
 
-const thSorted = (key, label, align = "right") => `<th class="px-3.5 py-2.5 border-b border-(--line) text-${align} text-(--chart-text) text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap cursor-pointer select-none" data-sort="${key}">${label} <span class="sort-indicator text-(--signal)"></span></th>`;
+const thSorted = (key, label, align = "right") => `<th class="px-3.5 py-2.5 border-b border-line text-${align} text-muted text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap cursor-pointer select-none" data-sort="${key}">${label} <span class="sort-indicator text-accent"></span></th>`;
 
 // Min/Max TPS ikut lebar bucket, jadi headernya membawa tag granularity. Avg TPS tidak.
-const thGrained = (key, label) => `<th class="px-3.5 py-2.5 border-b border-(--line) text-right text-(--chart-text) text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap cursor-pointer select-none" data-sort="${key}">${label} <span data-granularity-suffix class="muted normal-case"></span> <span class="sort-indicator text-(--signal)"></span></th>`;
+const thGrained = (key, label) => `<th class="px-3.5 py-2.5 border-b border-line text-right text-muted text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap cursor-pointer select-none" data-sort="${key}">${label} <span data-granularity-suffix class="muted normal-case"></span> <span class="sort-indicator text-accent"></span></th>`;
 
-const thPlain = (label, { align = "right", grain = false } = {}) => `<th class="px-3.5 py-2.5 border-b border-(--line) text-${align} text-(--chart-text) text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap">${label}${grain ? ' <span data-granularity-suffix class="muted normal-case"></span>' : ""}</th>`;
+const thPlain = (label, { align = "right", grain = false } = {}) => `<th class="px-3.5 py-2.5 border-b border-line text-${align} text-muted text-[10.5px] tracking-[0.08em] uppercase whitespace-nowrap">${label}${grain ? ' <span data-granularity-suffix class="muted normal-case"></span>' : ""}</th>`;
 
 // Definisi kolom TPS/RPS ada di tps-columns.js; halaman ini cuma membentuk markup header-nya
 // supaya renderer tabel, modal, dan sheet XLSX ikut memakai urutan serta label yang sama.
@@ -88,21 +88,21 @@ const ERROR_COLUMNS = [
   ["injectors", "Injector", "left"], ["firstTime", "Time", "right"],
 ];
 
-const section = (title, body) => `<section class="app-section mb-8.5"><h2 class="text-[13px] font-bold tracking-[0.02em] mb-2.5 pb-2 border-b border-(--line)">${title}</h2>${body}</section>`;
+const section = (title, body) => `<section class="app-section mb-8.5"><h2 class="text-[13px] font-bold tracking-[0.02em] mb-2.5 pb-2 border-b border-line">${title}</h2>${body}</section>`;
 
-const titleRow = (inner, { bordered = false } = {}) => `<div class="panel-title flex items-center min-h-9 px-4 py-2 border-${bordered ? "y" : "b"} border-(--line) text-[11px] font-medium text-(--chart-text) tracking-[0.09em] uppercase gap-2.5" style="font-family: var(--font-mono);">${inner}</div>`;
+const titleRow = (inner, { bordered = false } = {}) => `<div class="panel-title flex items-center min-h-9 px-4 py-2 border-${bordered ? "y" : "b"} border-line text-[11px] font-medium text-muted tracking-[0.09em] uppercase gap-2.5 font-mono">${inner}</div>`;
 
-const showAllBtn = (id) => `<button id="${id}" type="button" hidden class="panel-action-btn ml-auto h-6 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--chart-text) text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer" style="font-family: var(--font-mono);">Show All</button>`;
+const showAllBtn = (id) => `<button id="${id}" type="button" hidden class="panel-action-btn ml-auto h-6 px-2.25 border border-line rounded-[3px] bg-raised text-muted text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer font-mono">Show All</button>`;
 
 const chartWrap = (canvasId, height = "h-[320px]") => `<div class="chart-wrap ${height} px-4.5 pt-2.5 pb-3.5"><canvas id="${canvasId}" class="block w-full h-full"></canvas></div>`;
 
-const dataTable = (attrs, head, bodyId) => `<div class="overflow-x-auto"><table ${attrs} class="w-full border-collapse text-[12.5px]" style="font-family: var(--font-mono);"><thead>${head}</thead><tbody id="${bodyId}"></tbody></table></div>`;
+const dataTable = (attrs, head, bodyId) => `<div class="overflow-x-auto"><table ${attrs} class="w-full border-collapse text-[12.5px] font-mono"><thead>${head}</thead><tbody id="${bodyId}"></tbody></table></div>`;
 
-const plainTable = (head, bodyId, wrapper = "overflow-x-auto") => `<div class="${wrapper}"><table class="w-full border-collapse text-[12.5px]" style="font-family: var(--font-mono);"><thead>${head}</thead><tbody id="${bodyId}"></tbody></table></div>`;
+const plainTable = (head, bodyId, wrapper = "overflow-x-auto") => `<div class="${wrapper}"><table class="w-full border-collapse text-[12.5px] font-mono"><thead>${head}</thead><tbody id="${bodyId}"></tbody></table></div>`;
 
-const panel = (attrs, inner) => `<div ${attrs} class="panel chart-panel wide overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">${inner}</div>`;
+const panel = (attrs, inner) => `<div ${attrs} class="panel chart-panel wide overflow-hidden border border-line bg-raised rounded-[3px]">${inner}</div>`;
 
-const filterPanel = (key, inner) => `<div data-tps-filter="${key}" class="panel wide overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">${inner}</div>`;
+const filterPanel = (key, inner) => `<div data-tps-filter="${key}" class="panel wide overflow-hidden border border-line bg-raised rounded-[3px]">${inner}</div>`;
 
 // ── Chrome per halaman ──────────────────────────────────────────────────────────────────────────
 
@@ -130,8 +130,8 @@ const TPS_FILTER_COUNTS = {
   rpsOverall: () => state.rpsOverall.transactions ?? 0,
 };
 
-const FILTER_INPUT_CLASS = "w-full h-7.5 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[13px]";
-const FILTER_LABEL_CLASS = "block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase";
+const FILTER_INPUT_CLASS = "w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px]";
+const FILTER_LABEL_CLASS = "block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase";
 
 // Bar filter disisipkan di bawah judul setiap panel bertanda data-tps-filter, supaya markup-nya
 // tidak diulang di setiap halaman.
@@ -140,20 +140,20 @@ export function mountTpsFilterBars(root, applyTpsFilter) {
     if (host.querySelector(".tps-filter-bar")) return;
     const key = host.dataset.tpsFilter;
     const bar = document.createElement("div");
-    bar.className = "tps-filter-bar flex flex-wrap items-end gap-2.5 px-4 py-2.5 border-b border-(--line)";
+    bar.className = "tps-filter-bar flex flex-wrap items-end gap-2.5 px-4 py-2.5 border-b border-line";
     bar.innerHTML = `
       <div class="min-w-55">
-        <label class="${FILTER_LABEL_CLASS}" style="font-family: var(--font-mono);">Include</label>
-        <input data-filter-field="include" type="text" spellcheck="false" class="${FILTER_INPUT_CLASS}" style="font-family: var(--font-mono);">
+        <label class="${FILTER_LABEL_CLASS} font-mono">Include</label>
+        <input data-filter-field="include" type="text" spellcheck="false" class="${FILTER_INPUT_CLASS} font-mono">
       </div>
       <div class="flex-1 min-w-65">
-        <label class="${FILTER_LABEL_CLASS}" style="font-family: var(--font-mono);">Exclude</label>
-        <input data-filter-field="exclude" type="text" spellcheck="false" class="${FILTER_INPUT_CLASS}" style="font-family: var(--font-mono);">
+        <label class="${FILTER_LABEL_CLASS} font-mono">Exclude</label>
+        <input data-filter-field="exclude" type="text" spellcheck="false" class="${FILTER_INPUT_CLASS} font-mono">
       </div>
-      <button data-filter-action="apply" type="button" class="h-7.5 min-w-20.5 px-3 border border-(--signal) rounded-[3px] bg-(--signal) text-[#1c1200] font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
-      <button data-filter-action="reset" type="button" class="h-7.5 min-w-20.5 px-3 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
-      <span data-filter-count class="h-7.5 leading-7.5 text-[11px] text-(--chart-text)" style="font-family: var(--font-mono);"></span>
-      <div class="basis-full text-[11px] text-(--chart-text)" style="font-family: var(--font-mono);">Beberapa pola dipisah koma. % = wildcard, tanpa % = awalan, _ dibaca apa adanya. Ikut kalau cocok salah satu Include dan tidak cocok satu pun Exclude.</div>
+      <button data-filter-action="apply" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
+      <button data-filter-action="reset" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
+      <span data-filter-count class="h-7.5 leading-7.5 text-[11px] text-muted font-mono"></span>
+      <div class="basis-full text-[11px] text-muted font-mono">Beberapa pola dipisah koma. % = wildcard, tanpa % = awalan, _ dibaca apa adanya. Ikut kalau cocok salah satu Include dan tidak cocok satu pun Exclude.</div>
     `;
     host.querySelector(".panel-title").after(bar);
     const input = (field) => bar.querySelector(`[data-filter-field="${field}"]`);
@@ -222,10 +222,10 @@ const overview = {
     const isAllRange = start === 0 && Math.round(end) === Math.round(duration);
 
     const chip = (label, value, sub, changed = false) => `
-      <div class="range-chip${changed ? " changed" : ""} border border-(--line) border-l-2 bg-(--surface-raised) rounded-[3px] p-[12px_14px]">
-        <div class="text-[11px] text-(--chart-text) font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">${label}</div>
-        <div class="mt-1.5 text-[15px] text-(--text) font-medium tracking-[0.02em]" style="font-family: var(--font-mono);">${value}</div>
-        ${sub ? `<div class="mt-1 text-(--chart-text) text-[11px]" style="font-family: var(--font-mono);">${sub}</div>` : ""}
+      <div class="range-chip${changed ? " changed" : ""} border border-line border-l-2 bg-raised rounded-[3px] p-[12px_14px]">
+        <div class="text-[11px] text-muted font-medium tracking-[0.08em] uppercase font-mono">${label}</div>
+        <div class="mt-1.5 text-[15px] text-fg font-medium tracking-[0.02em] font-mono">${value}</div>
+        ${sub ? `<div class="mt-1 text-muted text-[11px] font-mono">${sub}</div>` : ""}
       </div>`;
 
     outlet.querySelector("#scenarioInfo").innerHTML = scenario
@@ -474,7 +474,7 @@ function renderTpsPanels(ctx, specs, canvasIds) {
 // Kolomnya sama persis dengan tabel TPS, Minus kolom nama: panel ini cuma punya satu baris.
 // Tag granularity tetap muncul di Min/Max lewat thPlain, jadi angkanya tidak dibaca sebagai absolut.
 const overallPanel = (label, metric, canvasId, bodyId, filterKey) => `
-  <div data-chart-table="${filterKey}" data-tps-filter="${filterKey}" class="panel chart-panel wide overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">
+  <div data-chart-table="${filterKey}" data-tps-filter="${filterKey}" class="panel chart-panel wide overflow-hidden border border-line bg-raised rounded-[3px]">
     ${titleRow(`<span>${label}</span>`)}
     ${chartWrap(canvasId)}
     ${plainTable(`<tr>${overallColumns(metric).map((column) => thPlain(column.label, { grain: column.grained })).join("")}</tr>`, bodyId)}
@@ -521,7 +521,7 @@ const tpsOverall = {
     const { start, end } = range();
     drawMultiLineChart(outlet.querySelector("#tpsOverallChart"), [{
       name: "Overall TPS",
-      color: "#00bf8f",
+      color: chartColor(0),
       points: (state.tpsOverallSeriesRows ?? []).map((row) => ({ x: row.elapsedSeconds, y: row.value })),
     }], start, end);
     renderTpsOverall(outlet.querySelector("#tpsOverallBody"), state.tpsOverall);
@@ -552,7 +552,7 @@ const rpsOverall = {
     const { start, end } = range();
     drawMultiLineChart(outlet.querySelector("#rpsOverallChart"), [{
       name: "Overall RPS",
-      color: "#2f7df6",
+      color: chartColor(1),
       points: (state.rpsOverallSeriesRows ?? []).map((row) => ({ x: row.elapsedSeconds, y: row.value })),
     }], start, end);
     renderTpsOverall(outlet.querySelector("#rpsOverallBody"), state.rpsOverall);
@@ -560,14 +560,14 @@ const rpsOverall = {
   },
 };
 
-const SITE_SCOPE_BUTTON = (id, label) => `<button id="${id}" type="button" hidden class="panel-action-btn h-6 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--chart-text) text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer" style="font-family: var(--font-mono);">Show All</button>`;
+const SITE_SCOPE_BUTTON = (id, label) => `<button id="${id}" type="button" hidden class="panel-action-btn h-6 px-2.25 border border-line rounded-[3px] bg-raised text-muted text-[10px] font-medium tracking-[0.08em] uppercase cursor-pointer font-mono">Show All</button>`;
 
 // CPU dan Memory dipisah jadi dua halaman, jadi keduanya dibuat dari factory yang sama: selector
 // seri, pattern, dan kunci state untuk tiap metrik hanya berbeda di parameter ini.
 const siteScopePage = ({ key, menu, title, selector, pattern, chartId, bodyId, btnId, modalTitle, stateKey }) => ({
   key,
   title: menu,
-  template: () => section(title, `<div class="panel overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">
+  template: () => section(title, `<div class="panel overflow-hidden border border-line bg-raised rounded-[3px]">
     <div class="chart-panel" data-chart-selector="${selector}">
       ${titleRow(`<span>${title}</span>${SITE_SCOPE_BUTTON(btnId)}`)}
       ${chartWrap(chartId, "h-[235px]")}
@@ -617,7 +617,7 @@ const siteScopeMemory = siteScopePage({
 const lgHealth = {
   key: "lg-health",
   title: "Load Generator Summary",
-  template: () => section("Load Generator Summary (Table)", `<div class="panel overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">
+  template: () => section("Load Generator Summary (Table)", `<div class="panel overflow-hidden border border-line bg-raised rounded-[3px]">
     ${titleRow(`<span>Load Generator Summary (Table)</span><span class="muted normal-case">Status "Periksa" jika Max CPU atau Memory &ge; 80%</span>`)}
     ${dataTable(`data-table="lgHealth"`, LG_HEAD, "lgHealthBody")}
   </div>`),
@@ -635,7 +635,7 @@ const lgHealth = {
 const lgChartPage = ({ key, menu, label, metric, metricLabel, canvasId }) => ({
   key,
   title: menu,
-  template: () => section(label, `<div class="panel overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">
+  template: () => section(label, `<div class="panel overflow-hidden border border-line bg-raised rounded-[3px]">
     <div class="chart-panel" data-chart-selector="${key}">
       ${titleRow(label)}
       ${chartWrap(canvasId, "h-[235px]")}
@@ -660,43 +660,43 @@ const lgDisk = lgChartPage({ key: "lg-disk", menu: "Load Generator Disk", label:
 const errors = {
   key: "errors",
   title: "Errors",
-  template: () => section("Errors (Chart + Table)", `<div class="panel chart-panel wide overflow-hidden border border-(--line) bg-(--surface-raised) rounded-[3px]">
+  template: () => section("Errors (Chart + Table)", `<div class="panel chart-panel wide overflow-hidden border border-line bg-raised rounded-[3px]">
     ${titleRow(`<span>Errors (Chart + Table)</span><span class="muted normal-case">errors per bucket <span id="errorGranularityLabel"></span></span><span id="errorRowsLabel" class="muted normal-case"></span>`)}
     <div class="flex flex-wrap items-end gap-2.5 px-4 pt-2.5">
       <div class="flex-1 min-w-80">
-        <label for="errorDbPath" class="block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">SqliteDb.db path (file atau folder)</label>
-        <input id="errorDbPath" placeholder="C:\\path\\to\\SqliteDb.db  (kosong = cari dari folder result)" spellcheck="false" class="w-full h-7.5 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[13px]" style="font-family: var(--font-mono);">
+        <label for="errorDbPath" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">SqliteDb.db path (file atau folder)</label>
+        <input id="errorDbPath" placeholder="C:\\path\\to\\SqliteDb.db  (kosong = cari dari folder result)" spellcheck="false" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
       </div>
-      <button id="loadErrorDbBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-(--signal) rounded-[3px] bg-(--signal) text-[#1c1200] font-[inherit] text-[12px] font-bold cursor-pointer">Load Errors</button>
+      <button id="loadErrorDbBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Load Errors</button>
     </div>
-    <div class="flex flex-wrap items-end gap-2.5 px-4 py-2.5 border-b border-(--line)">
+    <div class="flex flex-wrap items-end gap-2.5 px-4 py-2.5 border-b border-line">
       <div class="min-w-55">
-        <label for="errorScriptFilter" class="block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">Script</label>
-        <select id="errorScriptFilter" class="w-full h-7.5 px-1.5 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[12px]" style="font-family: var(--font-mono);"><option value="">All</option></select>
+        <label for="errorScriptFilter" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Script</label>
+        <select id="errorScriptFilter" class="w-full h-7.5 px-1.5 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-mono"><option value="">All</option></select>
       </div>
       <div class="min-w-55" style="max-width: 420px;">
-        <label for="errorCodeFilter" class="block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">Error Code</label>
-        <select id="errorCodeFilter" class="w-full h-7.5 px-1.5 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[12px]" style="font-family: var(--font-mono);"><option value="">All</option></select>
+        <label for="errorCodeFilter" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Error Code</label>
+        <select id="errorCodeFilter" class="w-full h-7.5 px-1.5 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-mono"><option value="">All</option></select>
       </div>
       <div class="flex-1 min-w-55">
-        <label for="errorMessageFilter" class="block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">Cari Pesan</label>
-        <input id="errorMessageFilter" type="text" placeholder="HTTP Status-Code=500" spellcheck="false" class="w-full h-7.5 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[13px]" style="font-family: var(--font-mono);">
+        <label for="errorMessageFilter" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Cari Pesan</label>
+        <input id="errorMessageFilter" type="text" placeholder="HTTP Status-Code=500" spellcheck="false" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
       </div>
       <div style="width: 96px;">
-        <label for="errorStartTime" class="block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">Start</label>
-        <input id="errorStartTime" placeholder="All" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[13px]" style="font-family: var(--font-mono);">
+        <label for="errorStartTime" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">Start</label>
+        <input id="errorStartTime" placeholder="All" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
       </div>
       <div style="width: 96px;">
-        <label for="errorEndTime" class="block text-[10px] text-(--chart-text) mb-0.75 font-medium tracking-[0.08em] uppercase" style="font-family: var(--font-mono);">End</label>
-        <input id="errorEndTime" placeholder="All" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[13px]" style="font-family: var(--font-mono);">
+        <label for="errorEndTime" class="block text-[10px] text-muted mb-0.75 font-medium tracking-[0.08em] uppercase font-mono">End</label>
+        <input id="errorEndTime" placeholder="All" inputmode="numeric" class="w-full h-7.5 px-2.25 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[13px] font-mono">
       </div>
-      <button id="applyErrorFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-(--signal) rounded-[3px] bg-(--signal) text-[#1c1200] font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
-      <button id="resetErrorFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-(--line) rounded-[3px] bg-(--surface-raised) text-(--text) font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
+      <button id="applyErrorFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-accent rounded-[3px] bg-accent text-on-accent font-[inherit] text-[12px] font-bold cursor-pointer">Apply</button>
+      <button id="resetErrorFilterBtn" type="button" class="h-7.5 min-w-20.5 px-3 border border-line rounded-[3px] bg-raised text-fg font-[inherit] text-[12px] font-medium cursor-pointer">Reset</button>
     </div>
-    <div id="errorInfo" class="px-4 pt-2 text-[11px] text-(--chart-text) break-all" style="font-family: var(--font-mono);">Isi path SqliteDb.db lalu klik Load Errors, atau load result untuk mencarinya otomatis.</div>
+    <div id="errorInfo" class="px-4 pt-2 text-[11px] text-muted break-all font-mono">Isi path SqliteDb.db lalu klik Load Errors, atau load result untuk mencarinya otomatis.</div>
     ${chartWrap("errorsChart")}
     <div class="overflow-auto max-h-[560px]">
-      <table data-table="errors" class="w-full border-collapse text-[12.5px]" style="font-family: var(--font-mono);">
+      <table data-table="errors" class="w-full border-collapse text-[12.5px] font-mono">
         <thead><tr>${ERROR_COLUMNS.map(([key, label, align]) => thSorted(key, label, align)).join("")}</tr></thead>
         <tbody id="errorsBody"></tbody>
       </table>

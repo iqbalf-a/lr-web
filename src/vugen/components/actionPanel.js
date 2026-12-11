@@ -63,8 +63,8 @@ function getProjectSnapshot(project) {
 function renderFixed({ name }, role) {
   return `<div class="flex items-center gap-1 px-2 py-[2px]">
     <span class="w-3 shrink-0"></span>
-    <span class="flex-1 truncate font-mono text-[11px] text-[#3d4f63]" title="${name}.c">${name}</span>
-    <span class="shrink-0 text-[9px] text-[#2e3a47]">${role}</span>
+    <span class="flex-1 truncate font-mono text-[11px] text-line-hover" title="${name}.c">${name}</span>
+    <span class="shrink-0 text-[9px] text-line-strong">${role}</span>
   </div>`;
 }
 
@@ -75,13 +75,13 @@ const ICON_DOWN  = `<svg width="10" height="10" viewBox="0 0 16 16" fill="curren
 function renderAction({ name, file }, isActive, idx, total) {
   const upDis = idx === 0;
   const downDis = idx === total - 1;
-  const moveBtnBase = "flex h-4 w-4 shrink-0 items-center justify-center rounded text-[#5b6572] hover:text-[#c9d1d9] disabled:opacity-20 disabled:cursor-default";
-  const renameBtnBase = "action-rename flex h-4 w-4 shrink-0 items-center justify-center rounded text-[#5b6572] hover:text-[#c9d1d9] opacity-0 group-hover:opacity-100 transition-opacity";
-  return `<div class="action-row group flex items-center gap-1 px-2 py-[2px] hover:bg-[#1b212b]">
-    <input type="checkbox" class="action-toggle shrink-0 cursor-pointer accent-[#d2a24c]"
+  const moveBtnBase = "flex h-4 w-4 shrink-0 items-center justify-center rounded text-dim hover:text-fg-soft disabled:opacity-20 disabled:cursor-default";
+  const renameBtnBase = "action-rename flex h-4 w-4 shrink-0 items-center justify-center rounded text-dim hover:text-fg-soft opacity-0 group-hover:opacity-100 transition-opacity";
+  return `<div class="action-row group flex items-center gap-1 px-2 py-[2px] hover:bg-raised">
+    <input type="checkbox" class="action-toggle shrink-0 cursor-pointer accent-accent"
            data-name="${name}" data-file="${file}" ${isActive ? "checked" : ""}
            title="${isActive ? "Remove from run order" : "Add to run order"}" />
-    <span class="flex-1 min-w-0 truncate font-mono text-[11px] ${isActive ? "text-[#c9d1d9]" : "text-[#5b6572]"} select-none"
+    <span class="flex-1 min-w-0 truncate font-mono text-[11px] ${isActive ? "text-fg-soft" : "text-dim"} select-none"
           title="${name}.c">${name}</span>
     <button class="${renameBtnBase}" data-name="${name}" data-file="${file}" title="Rename">${ICON_PENCIL}</button>
     ${isActive
@@ -92,11 +92,11 @@ function renderAction({ name, file }, isActive, idx, total) {
 }
 
 function renderSaveBar() {
-  return `<div id="actionSaveBar" class="${isDirty() ? "flex" : "hidden"} sticky top-0 z-10 items-center justify-between border-b border-[#d2a24c]/30 bg-[#1c1600] px-2 py-1.5">
-    <span class="text-[10px] font-medium text-[#d2a24c]">Unsaved</span>
+  return `<div id="actionSaveBar" class="${isDirty() ? "flex" : "hidden"} sticky top-0 z-10 items-center justify-between border-b border-accent/30 bg-on-accent px-2 py-1.5">
+    <span class="text-[10px] font-medium text-accent">Unsaved</span>
     <div class="flex gap-1">
-      <button id="actionDiscard" class="h-5 rounded border border-[#2a3644] px-2 text-[10px] text-[#7d8896] hover:border-[#3d4f63] hover:text-[#c9d1d9]">Discard</button>
-      <button id="actionSave" class="h-5 rounded bg-[#d2a24c] px-3 text-[10px] font-medium text-[#1c1200] hover:bg-[#e0b35a]">Save</button>
+      <button id="actionDiscard" class="h-5 rounded border border-line-strong px-2 text-[10px] text-muted hover:border-line-hover hover:text-fg-soft">Discard</button>
+      <button id="actionSave" class="h-5 rounded bg-accent px-3 text-[10px] font-medium text-on-accent hover:bg-accent-hover">Save</button>
     </div>
   </div>`;
 }
@@ -107,7 +107,7 @@ function render(project) {
   if (!project) {
     localActive = null;
     savedActiveNames = null;
-    contentEl.innerHTML = `<div class="px-3 py-2 text-[11px] text-[#5b6572]">No project open.</div>`;
+    contentEl.innerHTML = `<div class="px-3 py-2 text-[11px] text-dim">No project open.</div>`;
     return;
   }
 
@@ -135,7 +135,7 @@ function render(project) {
   if (end) rows.push(renderFixed(end, "end"));
 
   contentEl.innerHTML = renderSaveBar() + (rows.length === 0
-    ? `<div class="px-3 py-2 text-[11px] text-[#5b6572]">No .c files found. Use + to add one.</div>`
+    ? `<div class="px-3 py-2 text-[11px] text-dim">No .c files found. Use + to add one.</div>`
     : rows.join(""));
 
   // Wire events — use contentEl scope, never document.querySelector
@@ -210,7 +210,7 @@ function startRename(name, file, project) {
   const input = document.createElement("input");
   input.type = "text";
   input.value = name;
-  input.className = "h-4 w-full font-mono text-[11px] bg-[#1b212b] text-[#c9d1d9] border border-[#d2a24c] rounded px-1 outline-none";
+  input.className = "h-4 w-full font-mono text-[11px] bg-raised text-fg-soft border border-accent rounded px-1 outline-none";
   nameSpan.replaceWith(input);
   input.select();
 
@@ -253,11 +253,11 @@ export function handleAddAction() {
   if (contentEl.querySelector(".add-action-input")) return;
 
   const row = document.createElement("div");
-  row.className = "flex items-center gap-1 px-2 py-[2px] bg-[#1b212b]";
+  row.className = "flex items-center gap-1 px-2 py-[2px] bg-raised";
   const input = document.createElement("input");
   input.type = "text";
   input.placeholder = "action_name";
-  input.className = "add-action-input h-5 w-full font-mono text-[11px] bg-[#141922] text-[#c9d1d9] border border-[#d2a24c] rounded px-1 outline-none";
+  input.className = "add-action-input h-5 w-full font-mono text-[11px] bg-surface text-fg-soft border border-accent rounded px-1 outline-none";
   row.appendChild(input);
   contentEl.prepend(row);
   input.focus();

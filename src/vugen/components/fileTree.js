@@ -6,15 +6,15 @@ import { fileTitle, groupFiles } from "../utils/fileGroups.js";
  * Grup bisa di-collapse; keadaan disimpan di localStorage.
  */
 
-const ACTIVE_CLASS = "bg-[#243044] text-[#e6edf3]";
-const IDLE_CLASS = "text-[#9aa7b8] hover:bg-[#1b212b]";
+const ACTIVE_CLASS = "bg-selected text-fg";
+const IDLE_CLASS = "text-fg-subtle hover:bg-raised";
 const STORAGE_KEY = "vugen.fileTree.collapsed";
 
 // Aktif = amber penuh, pasif = biru baja penuh, unlinked = cincin abu-abu.
 const STATE_ICON = {
-  active: "bg-[#d2a24c]",
-  passive: "bg-[#5b8db8]",
-  unlinked: "border border-[#5b6572]",
+  active: "bg-accent",
+  passive: "bg-info-muted",
+  unlinked: "border border-dim",
 };
 
 /** @typedef {{ path: string, name: string, ext: string, category?: string, state?: string, calledBy?: string[] }} FileItem */
@@ -65,10 +65,10 @@ export function renderFileTree(root, project, options) {
     heading.setAttribute("aria-expanded", String(!isCollapsed));
     if (group.hint) heading.title = group.hint;
     heading.innerHTML = `
-      <span class="w-2.5 shrink-0 text-[9px] text-[#5b6572]" aria-hidden="true">${isCollapsed ? "▸" : "▾"}</span>
-      <span class="shrink-0 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.08em] text-[#7d8896]">${escapeHtml(group.label)}</span>
+      <span class="w-2.5 shrink-0 text-[9px] text-dim" aria-hidden="true">${isCollapsed ? "▸" : "▾"}</span>
+      <span class="shrink-0 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.08em] text-muted">${escapeHtml(group.label)}</span>
       <span class="ui-count">${group.files.length}</span>
-      <span class="h-px min-w-0 flex-1 bg-[#2a3644]"></span>
+      <span class="h-px min-w-0 flex-1 bg-line-strong"></span>
     `;
     heading.addEventListener("click", () => {
       if (collapsed.has(group.id)) collapsed.delete(group.id);

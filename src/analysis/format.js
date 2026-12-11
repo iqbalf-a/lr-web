@@ -15,6 +15,13 @@ export function currentCssVar(name) {
   return getComputedStyle(document.body).getPropertyValue(name).trim();
 }
 
+const CHART_COLOR_COUNT = 6;
+
+// Warna seri grafik ke-index, diambil dari token --color-chart-N di src/theme.css.
+export function chartColor(index) {
+  return currentCssVar(`--color-chart-${(index % CHART_COLOR_COUNT) + 1}`);
+}
+
 export function formatHms(seconds) {
   const safe = Math.max(0, Math.round(seconds || 0));
   const h = String(Math.floor(safe / 3600)).padStart(2, "0");

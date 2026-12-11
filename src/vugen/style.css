@@ -1,12 +1,12 @@
 /* Gaya mode VuGen (asal: vugen-web src/style.css). Di-import oleh src/style.css.
-   Aturan global (color-scheme, scrollbar) hanya berlaku saat body[data-mode="vugen"], supaya
-   tidak menular ke mode Analysis yang punya tema terang. Kelas-kelas lain namanya unik. */
+   Tema gelap ini (color-scheme, warna dasar, scrollbar) dipakai seluruh LR Web, termasuk
+   mode Analysis. Kelas-kelas lain namanya unik. */
 
 @layer base {
-  body[data-mode="vugen"] {
+  body {
     color-scheme: dark;
-    background: #0e1116;
-    color: #e6edf3;
+    background: var(--color-page);
+    color: var(--color-fg);
 
     ::-webkit-scrollbar {
       width: 10px;
@@ -14,17 +14,17 @@
     }
 
     ::-webkit-scrollbar-track {
-      background: #121821;
+      background: var(--color-sunken);
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #2b3440;
-      border: 2px solid #121821;
+      background: var(--color-scrollbar);
+      border: 2px solid var(--color-sunken);
       border-radius: 6px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: #3a4553;
+      background: var(--color-line-hover);
     }
 
     /* Pojok pertemuan scrollbar vertikal+horizontal (kotak putih bila tidak diberi gaya) */
@@ -36,8 +36,8 @@
 
 /* Firefox: scrollbar-color hanya dipakai di sana (di Chrome ia menonaktifkan ::-webkit-scrollbar di atas). */
 @supports not selector(::-webkit-scrollbar) {
-  body[data-mode="vugen"] * {
-    scrollbar-color: #2b3440 #121821;
+  body * {
+    scrollbar-color: var(--color-scrollbar) var(--color-sunken);
   }
 }
 
@@ -48,14 +48,14 @@
   height: 32px;
   flex-shrink: 0;
   padding: 0 12px;
-  border-bottom: 1px solid #232a33;
+  border-bottom: 1px solid var(--color-line);
   font-size: 11px;
   font-weight: 600;
-  color: #7d8896;
+  color: var(--color-muted);
 }
 
 .section-head.border-t {
-  border-top: 1px solid #232a33;
+  border-top: 1px solid var(--color-line);
 }
 
 /* Gaya tab seragam (tab panel, tab snapshot, sub-tab parameter): aktif = teks terang + garis bawah aksen */
@@ -67,7 +67,7 @@
   padding: 0 10px;
   white-space: nowrap;
   font-size: 12px;
-  color: #7d8896;
+  color: var(--color-muted);
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -75,23 +75,23 @@
 }
 
 .ui-tab:hover {
-  color: #e6edf3;
+  color: var(--color-fg);
 }
 
 .ui-tab[aria-selected="true"] {
-  color: #e6edf3;
-  border-bottom-color: #d2a24c;
+  color: var(--color-fg);
+  border-bottom-color: var(--color-accent);
 }
 
 /* Badge hitungan kecil di kanan label tab */
 .ui-count {
   padding: 0 5px;
   border-radius: 8px;
-  background: #1b212b;
+  background: var(--color-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10px;
   line-height: 16px;
-  color: #7d8896;
+  color: var(--color-muted);
 }
 
 /* Toolbar panel: tinggi 36px, px-3 */
@@ -102,7 +102,7 @@
   height: 36px;
   flex-shrink: 0;
   padding: 0 12px;
-  border-bottom: 1px solid #232a33;
+  border-bottom: 1px solid var(--color-line);
 }
 
 /* Status run/API di toolbar (dipakai src/main.js lewat data-state): badge titik warna + teks */
@@ -112,12 +112,12 @@
   gap: 6px;
   white-space: nowrap;
   padding: 4px 10px;
-  border: 1px solid #232a33;
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: #1b212b;
+  background: var(--color-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
-  color: #aab4c0;
+  color: var(--color-fg-subtle);
 }
 
 .status-badge::before {
@@ -126,34 +126,34 @@
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #7d8896;
+  background: var(--color-muted);
 }
 
 #status[data-state="ok"] {
-  border-color: #2f6b4a;
-  color: #7ddba1;
+  border-color: color-mix(in srgb, var(--color-ok) 40%, transparent);
+  color: var(--color-ok);
 }
 
 #status[data-state="ok"]::before {
-  background: #7ddba1;
+  background: var(--color-ok);
 }
 
 #status[data-state="warn"] {
-  border-color: #6b5a2a;
-  color: #e3c664;
+  border-color: color-mix(in srgb, var(--color-warn) 40%, transparent);
+  color: var(--color-warn);
 }
 
 #status[data-state="warn"]::before {
-  background: #e3c664;
+  background: var(--color-warn);
 }
 
 #status[data-state="error"] {
-  border-color: #6b3434;
-  color: #f08a8a;
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  color: var(--color-danger);
 }
 
 #status[data-state="error"]::before {
-  background: #f08a8a;
+  background: var(--color-danger);
 }
 
 /* Step Toolbox: daftar fungsi, header kategori, pemisah, argumen, warna sintaks (selaras tema editor One Dark) */
@@ -162,7 +162,7 @@
 }
 
 .tb-list:focus-visible {
-  box-shadow: inset 0 0 0 1px #d2a24c;
+  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
 .tb-cat {
@@ -174,18 +174,18 @@
   gap: 6px;
   height: 24px;
   padding: 0 12px;
-  border-bottom: 1px solid #232a33;
-  background: #141922;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10px;
   font-weight: 600;
-  color: #7d8896;
+  color: var(--color-muted);
   cursor: pointer;
   user-select: none;
 }
 
 .tb-cat:hover {
-  color: #e6edf3;
+  color: var(--color-fg);
 }
 
 .tb-chevron {
@@ -200,43 +200,43 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 24px;
-  color: #c5ced8;
+  color: var(--color-fg-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tb-row:hover {
-  background: #1b212b;
+  background: var(--color-raised);
 }
 
 .tb-row[aria-selected="true"] {
-  background: #1b212b;
-  color: #e6edf3;
-  box-shadow: inset 2px 0 0 #d2a24c;
+  background: var(--color-raised);
+  color: var(--color-fg);
+  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .tb-row mark,
 .tb-list mark {
   background: transparent;
-  color: #d2a24c;
+  color: var(--color-accent);
   font-weight: 600;
 }
 
 .tb-split {
   height: 5px;
   flex-shrink: 0;
-  border-top: 1px solid #232a33;
-  border-bottom: 1px solid #232a33;
-  background: #141922;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
   cursor: row-resize;
   outline: none;
 }
 
 .tb-split:hover,
 .tb-split:focus-visible {
-  background: #d2a24c;
-  border-color: #d2a24c;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .tb-args {
@@ -252,11 +252,11 @@
   overflow-wrap: anywhere;
 }
 
-.tok-comment { color: #7d8896; font-style: italic; }
+.tok-comment { color: var(--color-muted); font-style: italic; }
 .tok-string { color: #98c379; }
 .tok-number { color: #d19a66; }
 .tok-keyword { color: #c678dd; }
-.tok-call { color: #61afef; }
+.tok-call { color: var(--color-info); }
 .tok-constant { color: #e5c07b; }
 
 /* Popover Run settings: baris pengaturan, field, dan toggle */
@@ -270,7 +270,7 @@
 }
 
 .setting-row + .setting-row {
-  border-top: 1px solid #1b212b;
+  border-top: 1px solid var(--color-raised);
 }
 
 .setting-text {
@@ -282,29 +282,29 @@
 
 .setting-name {
   font-size: 12px;
-  color: #e6edf3;
+  color: var(--color-fg);
 }
 
 .setting-hint {
   font-size: 11px;
-  color: #7d8896;
+  color: var(--color-muted);
 }
 
 .ui-field {
   height: 28px;
   flex-shrink: 0;
   padding: 0 8px;
-  border: 1px solid #232a33;
+  border: 1px solid var(--color-line);
   border-radius: 3px;
-  background: #1b212b;
+  background: var(--color-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
-  color: #e6edf3;
+  color: var(--color-fg);
   outline: none;
 }
 
 .ui-field:focus-visible {
-  border-color: #d2a24c;
+  border-color: var(--color-accent);
 }
 
 .ui-toggle {
@@ -313,9 +313,9 @@
   height: 17px;
   flex-shrink: 0;
   appearance: none;
-  border: 1px solid #2a3644;
+  border: 1px solid var(--color-line-strong);
   border-radius: 999px;
-  background: #1b212b;
+  background: var(--color-raised);
   cursor: pointer;
   transition: background-color 120ms, border-color 120ms;
 }
@@ -328,31 +328,31 @@
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #7d8896;
+  background: var(--color-muted);
   transition: transform 120ms, background-color 120ms;
 }
 
 .ui-toggle:checked {
-  border-color: #d2a24c;
-  background: #3a2f15;
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
 .ui-toggle:checked::after {
-  background: #d2a24c;
+  background: var(--color-accent);
   transform: translateX(13px);
 }
 
 .ui-toggle-warn:checked {
-  border-color: #e3c664;
-  background: #3a3315;
+  border-color: var(--color-warn);
+  background: color-mix(in srgb, var(--color-warn) 22%, transparent);
 }
 
 .ui-toggle-warn:checked::after {
-  background: #e3c664;
+  background: var(--color-warn);
 }
 
 .ui-toggle:focus-visible {
-  outline: 1px solid #d2a24c;
+  outline: 1px solid var(--color-accent);
   outline-offset: 2px;
 }
 

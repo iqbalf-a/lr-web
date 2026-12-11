@@ -1,73 +1,11 @@
 /* Gaya mode Analysis (asal: lra-web src/styles.css). Di-import oleh src/style.css.
-   Font, token warna (:root, [data-theme]) tetap global karena dipakai juga oleh profile picker
-   bersama. Semua aturan lain hanya berlaku saat body[data-mode="analysis"]: nama kelasnya umum
-   (.ok, .fail, .muted, .copy-btn, ...) dan sebagian juga dipakai VuGen. */
+   Warna dari src/theme.css. Semua aturan hanya berlaku saat body[data-mode="analysis"]:
+   nama kelasnya umum (.ok, .fail, .muted, .copy-btn, ...) dan sebagian juga dipakai VuGen. */
 
-/* ── Self-hosted fonts (no CDN — must work offline) ── */
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/SpaceGrotesk-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("/fonts/SpaceGrotesk-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/JetBrainsMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/JetBrainsMono-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* ── Design tokens: "instrument panel" — flat, hairline, single accent ──
-   These flip automatically via [data-theme="dark"], so Tailwind utilities
-   referencing them (e.g. bg-(--surface)) never need a dark: variant. */
+/* Tinggi toolbar sticky, diukur JS (syncToolbarHeight() di main.js) supaya target scroll tidak
+   tertutup toolbar. */
 :root {
-  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", Consolas, "SFMono-Regular", monospace;
-
-  --ink: #0b0e11;
-  --paper: #f4f3ee;
-  --surface: var(--paper);
-  --surface-raised: #fbfaf6;
-  --line: #d6d3c8;
-  --signal: #ff8a00;
-  --ok: #3ddc84;
-  --danger: #ff4136;
-  --text: #1c1e1f;
-  --text-muted: #6b6a63;
-
-  /* Read by JS via currentCssVar() */
-  --grid-line: var(--line);
-  --chart-text: var(--text-muted);
-
-  /* Set by JS (measured from the actual sticky toolbar height) so scroll targets
-     never land underneath it — see initScrollspy() in main.js. */
   --toolbar-height: 140px;
-}
-
-[data-theme="dark"] {
-  --surface: var(--ink);
-  --surface-raised: #10141a;
-  --line: #2a2e33;
-  --text: #edeff2;
-  --text-muted: #9aa0a8;
-  --grid-line: var(--line);
-  --chart-text: var(--text-muted);
 }
 
 body[data-mode="analysis"] {
@@ -75,21 +13,17 @@ body[data-mode="analysis"] {
     scroll-margin-top: var(--toolbar-height);
   }
 
-  /* ── Base surface: graph-paper crosshatch (signature element) ── */
+  /* ── Base surface: datar seperti VuGen ── */
   & {
-    background-color: var(--surface);
-    background-image:
-      repeating-linear-gradient(0deg, color-mix(in srgb, var(--line) 55%, transparent) 0 1px, transparent 1px 24px),
-      repeating-linear-gradient(90deg, color-mix(in srgb, var(--line) 55%, transparent) 0 1px, transparent 1px 24px);
-    background-attachment: fixed;
-    font-family: var(--font-display);
-    /* Dulu class text-(--text) di <body> lra-web; body sekarang milik shell. */
-    color: var(--text);
+    background-color: var(--color-page);
+    font-family: var(--font-sans);
+    /* Dulu class text-fg di <body> lra-web; body sekarang milik shell. */
+    color: var(--color-fg);
   }
 
   /* ── Global keyboard focus ring ── */
   :focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--color-accent);
     outline-offset: 1px;
   }
 
@@ -104,15 +38,15 @@ body[data-mode="analysis"] {
     display: inline-block;
     width: 3px;
     height: 14px;
-    background: var(--signal);
+    background: var(--color-accent);
     flex-shrink: 0;
   }
 
   /* ── Sidebar nav active state (JS-toggled class) ── */
   .sidebar-nav a.active {
-    color: var(--signal);
-    border-left-color: var(--signal);
-    background: color-mix(in srgb, var(--signal) 8%, transparent);
+    color: var(--color-accent);
+    border-left-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   }
 
   /* ── Sidebar nav type indicator (chart vs table sections) ── */
@@ -123,9 +57,9 @@ body[data-mode="analysis"] {
     border-radius: 50%;
     flex-shrink: 0;
   }
-  .nav-dot-chart { background: var(--signal); }
-  .nav-dot-table { background: var(--ok); }
-  .nav-dot-mixed { background: linear-gradient(90deg, var(--signal) 50%, var(--ok) 50%); }
+  .nav-dot-chart { background: var(--color-accent); }
+  .nav-dot-table { background: var(--color-ok); }
+  .nav-dot-mixed { background: linear-gradient(90deg, var(--color-accent) 50%, var(--color-ok) 50%); }
 
   .sidebar-nav a[data-nav-type]::before {
     content: "";
@@ -136,13 +70,13 @@ body[data-mode="analysis"] {
     border-radius: 50%;
     vertical-align: middle;
   }
-  .sidebar-nav a[data-nav-type="chart"]::before { background: var(--signal); }
-  .sidebar-nav a[data-nav-type="table"]::before { background: var(--ok); }
-  .sidebar-nav a[data-nav-type="mixed"]::before { background: linear-gradient(90deg, var(--signal) 50%, var(--ok) 50%); }
+  .sidebar-nav a[data-nav-type="chart"]::before { background: var(--color-accent); }
+  .sidebar-nav a[data-nav-type="table"]::before { background: var(--color-ok); }
+  .sidebar-nav a[data-nav-type="mixed"]::before { background: linear-gradient(90deg, var(--color-accent) 50%, var(--color-ok) 50%); }
 
   /* ── Range chip "changed" state (JS-toggled class) ── */
   .range-chip.changed {
-    border-left-color: var(--signal);
+    border-left-color: var(--color-accent);
   }
 
   /* ── Chart panel expand (toggled by JS classList) ── */
@@ -162,15 +96,15 @@ body[data-mode="analysis"] {
     flex-direction: column;
     grid-column: auto;
     overflow: auto;
-    background: var(--surface-raised);
-    box-shadow: 0 0 0 1px var(--line);
+    background: var(--color-raised);
+    box-shadow: 0 0 0 1px var(--color-line);
   }
 
   .chart-panel.expanded .panel-title {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--surface-raised);
+    background: var(--color-raised);
   }
 
   .chart-panel.expanded .chart-wrap {
@@ -179,9 +113,9 @@ body[data-mode="analysis"] {
   }
 
   .chart-series-selector {
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
     padding: 10px 16px;
-    background: var(--surface);
+    background: var(--color-surface);
     font-family: var(--font-mono);
   }
 
@@ -190,7 +124,7 @@ body[data-mode="analysis"] {
     align-items: center;
     gap: 10px;
     margin-bottom: 8px;
-    color: var(--text-muted);
+    color: var(--color-muted);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.08em;
@@ -199,18 +133,18 @@ body[data-mode="analysis"] {
 
   .chart-series-clear-btn {
     padding: 2px 7px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
-    color: var(--chart-text);
+    background: var(--color-raised);
+    color: var(--color-muted);
     font: inherit;
     letter-spacing: inherit;
     cursor: pointer;
   }
 
   .chart-series-clear-btn:hover {
-    border-color: var(--signal);
-    color: var(--signal);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
   }
 
   /* Toolbar di sisi kiri tabel panel: tempat memilih seri grafik dan mengosongkan semua pilihan. */
@@ -219,8 +153,8 @@ body[data-mode="analysis"] {
     align-items: center;
     gap: 10px;
     padding: 7px 14px;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
     font-family: var(--font-mono);
     font-size: 10px;
     letter-spacing: 0.08em;
@@ -229,18 +163,18 @@ body[data-mode="analysis"] {
 
   .series-toolbar-btn {
     padding: 3px 8px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
-    color: var(--chart-text);
+    background: var(--color-raised);
+    color: var(--color-muted);
     font: inherit;
     letter-spacing: inherit;
     cursor: pointer;
   }
 
   .series-toolbar-btn:hover {
-    border-color: var(--signal);
-    color: var(--signal);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
   }
 
   .series-toolbar-count {
@@ -249,7 +183,7 @@ body[data-mode="analysis"] {
 
   /* Ditulis singkat di toolbar kalau user mencentang seri ke-11: batas 10 seri per grafik. */
   .series-toolbar-count-warn {
-    color: var(--signal);
+    color: var(--color-accent);
   }
 
   .series-toolbar-search {
@@ -258,10 +192,10 @@ body[data-mode="analysis"] {
     height: 24px;
     margin-left: auto;
     padding: 0 9px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
-    color: var(--text);
+    background: var(--color-raised);
+    color: var(--color-fg);
     font-family: var(--font-mono);
     font-size: 11px;
     text-transform: none;
@@ -290,7 +224,7 @@ body[data-mode="analysis"] {
     width: 13px;
     height: 13px;
     margin: 0;
-    accent-color: var(--signal);
+    accent-color: var(--color-accent);
     cursor: pointer;
     vertical-align: middle;
   }
@@ -305,10 +239,10 @@ body[data-mode="analysis"] {
     height: 28px;
     margin-bottom: 8px;
     padding: 0 9px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
-    color: var(--text);
+    background: var(--color-raised);
+    color: var(--color-fg);
     font-family: var(--font-mono);
     font-size: 12px;
   }
@@ -331,7 +265,7 @@ body[data-mode="analysis"] {
     align-items: center;
     gap: 7px;
     min-width: 0;
-    color: var(--text);
+    color: var(--color-fg);
     font-size: 11px;
   }
 
@@ -348,7 +282,7 @@ body[data-mode="analysis"] {
     display: grid;
     place-items: center;
     padding: 24px;
-    background: color-mix(in srgb, var(--ink) 60%, transparent);
+    background: color-mix(in srgb, var(--color-page) 60%, transparent);
   }
 
   .loading-overlay[hidden] {
@@ -358,14 +292,14 @@ body[data-mode="analysis"] {
   .loading-card {
     width: min(460px, 100%);
     padding: 18px 20px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
+    background: var(--color-raised);
     font-family: var(--font-mono);
   }
 
   .loading-title {
-    color: var(--text);
+    color: var(--color-fg);
     font-size: 12px;
     font-weight: 500;
     letter-spacing: 0.08em;
@@ -375,16 +309,16 @@ body[data-mode="analysis"] {
   .loading-bar {
     height: 6px;
     margin: 14px 0 10px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 2px;
-    background: var(--surface);
+    background: var(--color-surface);
     overflow: hidden;
   }
 
   .loading-bar-fill {
     width: 0;
     height: 100%;
-    background: var(--signal);
+    background: var(--color-accent);
     transition: width 180ms linear;
   }
 
@@ -392,7 +326,7 @@ body[data-mode="analysis"] {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    color: var(--text-muted);
+    color: var(--color-muted);
     font-size: 11px;
   }
 
@@ -403,7 +337,7 @@ body[data-mode="analysis"] {
     display: grid;
     place-items: center;
     padding: 24px;
-    background: color-mix(in srgb, var(--ink) 60%, transparent);
+    background: color-mix(in srgb, var(--color-page) 60%, transparent);
   }
 
   .transaction-modal[hidden] {
@@ -416,9 +350,9 @@ body[data-mode="analysis"] {
     width: min(1400px, 100%);
     max-height: calc(100vh - 48px);
     overflow: hidden;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
+    background: var(--color-raised);
   }
 
   .transaction-modal-header {
@@ -428,12 +362,12 @@ body[data-mode="analysis"] {
     gap: 16px;
     min-height: 48px;
     padding: 0 16px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--color-line);
   }
 
   .transaction-modal-header h2 {
     margin: 0;
-    color: var(--text-muted);
+    color: var(--color-muted);
     font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 500;
@@ -462,12 +396,12 @@ body[data-mode="analysis"] {
   }
 
   /* ── Status classes used in innerHTML JS ── */
-  .ok   { color: var(--ok); font-weight: 500; }
-  .fail { color: var(--danger); font-weight: 500; }
-  .muted { color: var(--text-muted); }
+  .ok   { color: var(--color-ok); font-weight: 500; }
+  .fail { color: var(--color-danger); font-weight: 500; }
+  .muted { color: var(--color-muted); }
 
   #lraStatus.status-error {
-    color: var(--danger);
+    color: var(--color-danger);
     font-weight: 500;
   }
 
@@ -516,10 +450,10 @@ body[data-mode="analysis"] {
     width: 20px;
     height: 20px;
     padding: 3px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--color-line);
     border-radius: 3px;
-    background: var(--surface-raised);
-    color: var(--text-muted);
+    background: var(--color-raised);
+    color: var(--color-muted);
     font-size: 11px;
     line-height: 1;
     cursor: pointer;
@@ -533,14 +467,14 @@ body[data-mode="analysis"] {
   }
 
   .copy-btn:hover {
-    color: var(--text);
-    border-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+    color: var(--color-fg);
+    border-color: color-mix(in srgb, var(--color-muted) 45%, transparent);
   }
 
   .copy-btn.copied {
     opacity: 1;
-    color: var(--ok);
-    border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+    color: var(--color-ok);
+    border-color: color-mix(in srgb, var(--color-ok) 55%, transparent);
   }
 
   .copy-btn svg {
@@ -550,16 +484,16 @@ body[data-mode="analysis"] {
 
   /* ── panel-action-btn hover (needs color-mix, not easily Tailwind) ── */
   .panel-action-btn:hover {
-    color: var(--text);
-    border-color: color-mix(in srgb, var(--text-muted) 40%, transparent);
+    color: var(--color-fg);
+    border-color: color-mix(in srgb, var(--color-muted) 40%, transparent);
   }
 
   /* ── Responsive: collapse sidebar below content width ── */
   @media (max-width: 900px) {
-    .sidebar { position: static !important; width: auto !important; height: auto !important; border-right: none !important; border-bottom: 1px solid var(--line); }
+    .sidebar { position: static !important; width: auto !important; height: auto !important; border-right: none !important; border-bottom: 1px solid var(--color-line); }
     .main-col { margin-left: 0 !important; }
     .sidebar-nav { display: flex; flex-wrap: wrap; }
     .sidebar-nav a { border-left: none !important; border-bottom: 2px solid transparent; }
-    .sidebar-nav a.active { border-left-color: transparent; border-bottom-color: var(--signal); }
+    .sidebar-nav a.active { border-left-color: transparent; border-bottom-color: var(--color-accent); }
   }
 }

@@ -49,11 +49,11 @@ function isOk(step) {
 
 /** Ikon + warna untuk satu step (Fail = merah) */
 function stepStyle(step) {
-  if (step.error) return { icon: "✗", color: "text-red-400" };
+  if (step.error) return { icon: "✗", color: "text-danger" };
   const status = step.response?.status;
-  if (status >= 200 && status < 300) return { icon: "✓", color: "text-green-400" };
-  if (status >= 300 && status < 400) return { icon: "→", color: "text-gray-400" };
-  return { icon: "⚠", color: "text-yellow-400" };
+  if (status >= 200 && status < 300) return { icon: "✓", color: "text-ok" };
+  if (status >= 300 && status < 400) return { icon: "→", color: "text-muted" };
+  return { icon: "⚠", color: "text-warn" };
 }
 
 /** Grup-grup yang punya masalah (step error / transaksi Fail), untuk tanda ✗ di selector */
@@ -96,18 +96,18 @@ function renderPendingRow(pending) {
   const methodLabel = method ? escapeHtml(method) : "";
   return `
     <div class="pending-step-section mt-2 first:mt-1">
-      <div class="tx-header flex items-center gap-2 px-3 py-1.5 bg-[#161c24]">
-        <span class="w-3 shrink-0 text-center text-[12px] text-[#7d8896]">▾</span>
-        <span class="min-w-0 flex-1 truncate font-sans font-semibold text-[#7d8896]">${txLabel}</span>
-        <span class="text-[10px] text-[#5b6572] italic">running…</span>
+      <div class="tx-header flex items-center gap-2 px-3 py-1.5 bg-surface">
+        <span class="w-3 shrink-0 text-center text-[12px] text-muted">▾</span>
+        <span class="min-w-0 flex-1 truncate font-sans font-semibold text-muted">${txLabel}</span>
+        <span class="text-[10px] text-dim italic">running…</span>
       </div>
-      <div class="border-l-2 border-[#d2a24c] py-1 pl-[18px] pr-3 bg-[#1a1e28]">
+      <div class="border-l-2 border-accent py-1 pl-[18px] pr-3 bg-raised">
         <div class="flex min-w-0 items-center gap-2">
-          <span class="w-3 shrink-0 text-center text-[10px] text-[#d2a24c] animate-spin" style="display:inline-block">⟳</span>
-          <span class="step-number shrink-0 text-[10px] tabular-nums text-[#5b6572]">#${escapeHtml(String(pending.seq))}</span>
-          ${methodLabel ? `<span class="w-9 shrink-0 text-center text-[10px] text-[#d2a24c]">${methodLabel}</span>` : ""}
-          <span class="min-w-0 flex-1 truncate text-[#d2a24c] text-[12px]">${escapeHtml(short || name || "…")}</span>
-          <span class="shrink-0 text-[11px] text-[#5b6572] italic animate-pulse">pending</span>
+          <span class="w-3 shrink-0 text-center text-[10px] text-accent animate-spin" style="display:inline-block">⟳</span>
+          <span class="step-number shrink-0 text-[10px] tabular-nums text-dim">#${escapeHtml(String(pending.seq))}</span>
+          ${methodLabel ? `<span class="w-9 shrink-0 text-center text-[10px] text-accent">${methodLabel}</span>` : ""}
+          <span class="min-w-0 flex-1 truncate text-accent text-[12px]">${escapeHtml(short || name || "…")}</span>
+          <span class="shrink-0 text-[11px] text-dim italic animate-pulse">pending</span>
         </div>
       </div>
     </div>
@@ -121,17 +121,17 @@ function stepHtml(step, selectedSeq) {
   const selected = step.seq === selectedSeq;
   const detail = `${step.name} · ${method} ${path} · #${step.seq} ${step.type} · ${step.response?.status || "-"} · ${formatMs(step.timing?.durationMs)} · ${step.file}:${step.line}`;
   return `
-    <div class="step-item cursor-pointer border-l-2 py-1 pl-[18px] pr-3 ${selected ? "border-[#d2a24c] bg-[#1b212b] text-[#e6edf3]" : "border-transparent text-[#aab4c0] hover:bg-[#161c24]"}"
+    <div class="step-item cursor-pointer border-l-2 py-1 pl-[18px] pr-3 ${selected ? "border-accent bg-raised text-fg" : "border-transparent text-fg-subtle hover:bg-surface"}"
          data-seq="${escapeHtml(step.seq)}"
          title="${escapeHtml(detail)}">
       <div class="flex min-w-0 items-center gap-2">
         <span class="w-3 shrink-0 text-center text-[10px] ${color}">${icon}</span>
-        <span class="step-number shrink-0 text-[10px] tabular-nums text-[#5b6572]">#${escapeHtml(step.seq)}</span>
-        ${method ? `<span class="step-method w-9 shrink-0 text-center text-[10px] text-[#7d8896]">${escapeHtml(method)}</span>` : ""}
+        <span class="step-number shrink-0 text-[10px] tabular-nums text-dim">#${escapeHtml(step.seq)}</span>
+        ${method ? `<span class="step-method w-9 shrink-0 text-center text-[10px] text-muted">${escapeHtml(method)}</span>` : ""}
         <span class="step-endpoint min-w-0 flex-1 truncate">${escapeHtml(shortPath(path))}</span>
-        <span class="step-duration w-14 shrink-0 text-right text-[11px] tabular-nums text-[#7d8896]">${escapeHtml(formatMs(step.timing?.durationMs))}</span>
+        <span class="step-duration w-14 shrink-0 text-right text-[11px] tabular-nums text-muted">${escapeHtml(formatMs(step.timing?.durationMs))}</span>
       </div>
-      ${step.error ? `<div class="step-error break-words pl-[20px] pt-0.5 text-[11px] text-red-400 [overflow-wrap:anywhere]">${escapeHtml(step.error)}</div>` : ""}
+      ${step.error ? `<div class="step-error break-words pl-[20px] pt-0.5 text-[11px] text-danger [overflow-wrap:anywhere]">${escapeHtml(step.error)}</div>` : ""}
     </div>`;
 }
 
@@ -145,12 +145,12 @@ function txSectionHtml(txName, txSteps, run, selectedSeq) {
   const txTitle = `${txName}${txResult ? ` — ${txResult.status}` : ""} · ${txSteps.length} API`;
   return `
     <div class="tx-section mt-2 first:mt-1" data-tx-section="${escapeHtml(txName)}">
-      <div class="tx-header flex cursor-pointer select-none items-center gap-2 px-3 py-1.5 hover:bg-[#161c24]"
+      <div class="tx-header flex cursor-pointer select-none items-center gap-2 px-3 py-1.5 hover:bg-surface"
            data-tx="${escapeHtml(txName)}" title="${escapeHtml(txTitle)}">
-        <span class="tx-toggle w-3 shrink-0 text-center text-[12px] leading-none text-[#7d8896]" aria-expanded="${isExpanded}">${isExpanded ? "▾" : "▸"}</span>
-        <span class="tx-name min-w-0 flex-1 truncate font-sans font-semibold ${txFailed ? "text-red-400" : "text-[#e6edf3]"}">${escapeHtml(txName)}</span>
-        <span class="shrink-0 text-[11px] tabular-nums ${txFailed ? "text-red-400" : "text-green-400"}">${okCount}/${txSteps.length} OK</span>
-        <span class="tx-duration w-14 shrink-0 text-right text-[11px] tabular-nums text-[#7d8896]">${escapeHtml(formatMs(duration))}</span>
+        <span class="tx-toggle w-3 shrink-0 text-center text-[12px] leading-none text-muted" aria-expanded="${isExpanded}">${isExpanded ? "▾" : "▸"}</span>
+        <span class="tx-name min-w-0 flex-1 truncate font-sans font-semibold ${txFailed ? "text-danger" : "text-fg"}">${escapeHtml(txName)}</span>
+        <span class="shrink-0 text-[11px] tabular-nums ${txFailed ? "text-danger" : "text-ok"}">${okCount}/${txSteps.length} OK</span>
+        <span class="tx-duration w-14 shrink-0 text-right text-[11px] tabular-nums text-muted">${escapeHtml(formatMs(duration))}</span>
       </div>
       <div class="tx-body ${isExpanded ? "" : "hidden"}" data-tx-body="${escapeHtml(txName)}">
         ${txSteps.map((s) => stepHtml(s, selectedSeq)).join("")}
@@ -171,8 +171,8 @@ function updateTxHeader(sectionEl, txSteps, run) {
   header.title = txTitle;
   const spans = header.querySelectorAll("span");
   // spans: [toggle, name, okCount, duration]
-  if (spans[1]) spans[1].className = `tx-name min-w-0 flex-1 truncate font-sans font-semibold ${txFailed ? "text-red-400" : "text-[#e6edf3]"}`;
-  if (spans[2]) { spans[2].textContent = `${okCount}/${txSteps.length} OK`; spans[2].className = `shrink-0 text-[11px] tabular-nums ${txFailed ? "text-red-400" : "text-green-400"}`; }
+  if (spans[1]) spans[1].className = `tx-name min-w-0 flex-1 truncate font-sans font-semibold ${txFailed ? "text-danger" : "text-fg"}`;
+  if (spans[2]) { spans[2].textContent = `${okCount}/${txSteps.length} OK`; spans[2].className = `shrink-0 text-[11px] tabular-nums ${txFailed ? "text-danger" : "text-ok"}`; }
   if (spans[3]) spans[3].textContent = formatMs(duration);
 }
 
@@ -183,7 +183,7 @@ function renderSteps(state) {
   const pendingStep = state.pendingStep;
   if (!run || !run.steps) {
     lastIncremental = { runId: "", group: "", stepCount: 0, collapsedKey: "" };
-    stepListEl.innerHTML = '<div class="px-3 py-2 text-[12px] text-[#5b6572]">No steps yet — click Run to start</div>';
+    stepListEl.innerHTML = '<div class="px-3 py-2 text-[12px] text-dim">No steps yet — click Run to start</div>';
     if (pendingStep) stepListEl.innerHTML += renderPendingRow(pendingStep);
     return;
   }
@@ -194,7 +194,7 @@ function renderSteps(state) {
 
   if (steps.length === 0) {
     lastIncremental = { runId: "", group: "", stepCount: 0, collapsedKey: "" };
-    stepListEl.innerHTML = `<div class="px-3 py-2 text-[12px] text-[#5b6572]">No steps for ${escapeHtml(groupLabel(group))}</div>`;
+    stepListEl.innerHTML = `<div class="px-3 py-2 text-[12px] text-dim">No steps for ${escapeHtml(groupLabel(group))}</div>`;
     return;
   }
 
@@ -310,11 +310,11 @@ function updateBanner(state) {
   const icon = isPassed ? "✓" : isStopped ? "■" : "✗";
   const label = isPassed ? "PASSED" : isStopped ? "STOPPED" : "FAILED";
   const colorClass = isPassed
-    ? "bg-green-900/60 border-green-600 text-green-300"
+    ? "bg-ok/15 border-ok/50 text-ok"
     : isStopped
-      ? "bg-yellow-900/60 border-yellow-600 text-yellow-300"
-      : "bg-red-900/60 border-red-700 text-red-300";
-  const iconColor = isPassed ? "text-green-400" : isStopped ? "text-yellow-400" : "text-red-400";
+      ? "bg-warn/15 border-warn/50 text-warn"
+      : "bg-danger/15 border-danger/60 text-danger";
+  const iconColor = isPassed ? "text-ok" : isStopped ? "text-warn" : "text-danger";
 
   resultBanner.hidden = false;
   resultBanner.className = `shrink-0 flex items-center gap-2 px-3 py-1.5 border-b ${colorClass}`;
@@ -368,15 +368,15 @@ export function createStepList(container, { onSelect } = {}) {
   onSelectStep = onSelect ?? null;
   lastRenderKey = "";
   root.innerHTML = `
-    <div class="flex h-full flex-col bg-[#121821]">
+    <div class="flex h-full flex-col bg-sunken">
       <div id="runResultBanner" hidden class="shrink-0"></div>
       <div class="flex shrink-0 items-center gap-2 px-3 py-2">
-        <label class="shrink-0 text-[11px] font-semibold text-[#7d8896]" for="iterationSelect">View</label>
-        <select id="iterationSelect" class="h-7 min-w-0 flex-1 rounded-[3px] border border-[#232a33] bg-[#1b212b] px-2 text-[12px] text-[#e6edf3] outline-none focus:border-[#d2a24c]">
+        <label class="shrink-0 text-[11px] font-semibold text-muted" for="iterationSelect">View</label>
+        <select id="iterationSelect" class="h-7 min-w-0 flex-1 rounded-[3px] border border-line bg-raised px-2 text-[12px] text-fg outline-none focus:border-accent">
           <option value="1">Iteration 1</option>
         </select>
-        <button id="expandAllBtn" title="Expand all transactions" class="h-7 w-7 shrink-0 rounded-[3px] border border-[#232a33] bg-[#1b212b] text-[14px] text-[#7d8896] hover:border-[#d2a24c] hover:text-[#e6edf3]">▾</button>
-        <button id="collapseAllBtn" title="Collapse all transactions" class="h-7 w-7 shrink-0 rounded-[3px] border border-[#232a33] bg-[#1b212b] text-[14px] text-[#7d8896] hover:border-[#d2a24c] hover:text-[#e6edf3]">▸</button>
+        <button id="expandAllBtn" title="Expand all transactions" class="h-7 w-7 shrink-0 rounded-[3px] border border-line bg-raised text-[14px] text-muted hover:border-accent hover:text-fg">▾</button>
+        <button id="collapseAllBtn" title="Collapse all transactions" class="h-7 w-7 shrink-0 rounded-[3px] border border-line bg-raised text-[14px] text-muted hover:border-accent hover:text-fg">▸</button>
       </div>
       <div id="stepListItems" class="min-h-0 flex-1 overflow-y-auto font-mono text-[12px]"></div>
     </div>

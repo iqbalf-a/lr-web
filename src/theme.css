@@ -1,0 +1,50 @@
+/* Design token LR Web — satu-satunya tempat warna didefinisikan.
+   Tailwind membuat utility dari sini: bg-surface, text-muted, border-line, bg-accent/15, ...
+   CSS dan JS memakai variabelnya langsung: var(--color-accent).
+   Jangan menulis warna hex di komponen; tambahkan token di sini bila memang perlu warna baru. */
+@theme static {
+  /* Latar, dari paling gelap ke paling terang */
+  --color-page: #0e1116;
+  --color-sunken: #121821;
+  --color-surface: #141922;
+  --color-raised: #1b212b;
+  --color-hover: #1e2734;
+  --color-selected: #243044;
+
+  /* Garis */
+  --color-line: #232a33;
+  --color-line-strong: #2a3644;
+  --color-line-hover: #3d4f63;
+
+  /* Teks */
+  --color-fg: #e6edf3;
+  --color-fg-soft: #c9d1d9;
+  --color-fg-subtle: #aab4c0;
+  --color-muted: #7d8896;
+  --color-dim: #5b6572;
+
+  /* Aksen dan status */
+  --color-accent: #d2a24c;
+  --color-accent-hover: #e0b05a;
+  --color-on-accent: #1c1200;
+  --color-info: #61afef;
+  --color-info-muted: #5b8db8;
+  --color-ok: #7ddba1;
+  --color-warn: #e3c664;
+  --color-danger: #f08a8a;
+  --color-violet: #9b7ec8;
+  --color-moss: #7c9e6b;
+
+  /* Grafik */
+  --color-scrollbar: #2b3440;
+
+  /* Palet seri grafik (Chart.js membaca nilainya lewat chartColor()). Harus hex. */
+  --color-chart-1: #7ddba1;
+  --color-chart-2: #61afef;
+  --color-chart-3: #f08a8a;
+  --color-chart-4: #b392f0;
+  --color-chart-5: #56c8d8;
+  --color-chart-6: #d2a24c;
+
+  --color-grid: #1e252e;
+}

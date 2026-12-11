@@ -27,12 +27,12 @@ function getSearchInput() {
 
 function renderLoading() {
   const list = panel?.querySelector("#libList");
-  if (list) list.innerHTML = `<div class="px-4 py-3 text-[12px] text-[#7d8896]">Loading…</div>`;
+  if (list) list.innerHTML = `<div class="px-4 py-3 text-[12px] text-muted">Loading…</div>`;
 }
 
 function renderError(msg) {
   const list = panel?.querySelector("#libList");
-  if (list) list.innerHTML = `<div class="px-4 py-3 text-[12px] text-red-400">${msg}</div>`;
+  if (list) list.innerHTML = `<div class="px-4 py-3 text-[12px] text-danger">${msg}</div>`;
 }
 
 function applyChannelFilter(query) {
@@ -41,9 +41,9 @@ function applyChannelFilter(query) {
   const q = query.toLowerCase();
   const filtered = q ? currentChannels.filter((ch) => ch.toLowerCase().includes(q)) : currentChannels;
   list.innerHTML = filtered.length === 0
-    ? `<div class="px-4 py-3 text-[12px] text-[#5b6572]">No channels match.</div>`
+    ? `<div class="px-4 py-3 text-[12px] text-dim">No channels match.</div>`
     : filtered.map((ch) => `
-        <div class="lib-channel cursor-pointer px-4 py-2 font-mono text-[12px] text-[#c9d1d9] hover:bg-[#1e2734] hover:text-[#e6edf3]"
+        <div class="lib-channel cursor-pointer px-4 py-2 font-mono text-[12px] text-fg-soft hover:bg-hover hover:text-fg"
              data-channel="${ch}">
           ${ch}
         </div>
@@ -61,9 +61,9 @@ function applyScriptFilter(query) {
   const filtered = q ? currentScripts.filter((s) => s.name.toLowerCase().includes(q)) : currentScripts;
   const emptyMsg = currentScripts.length === 0 ? "No scripts available in this channel." : "No scripts match your filter.";
   list.innerHTML = filtered.length === 0
-    ? `<div class="px-4 py-3 text-[12px] text-[#5b6572]">${emptyMsg}</div>`
+    ? `<div class="px-4 py-3 text-[12px] text-dim">${emptyMsg}</div>`
     : filtered.map(({ name, path }) => `
-        <div class="lib-item cursor-pointer px-4 py-2 font-mono text-[12px] text-[#c9d1d9] hover:bg-[#1e2734] hover:text-[#e6edf3]"
+        <div class="lib-item cursor-pointer px-4 py-2 font-mono text-[12px] text-fg-soft hover:bg-hover hover:text-fg"
              data-path="${path.replace(/"/g, "&quot;")}">
           ${name}
         </div>
@@ -79,11 +79,11 @@ function applyScriptFilter(query) {
 
 function buildShell({ headerHtml, onSearch }) {
   panel.innerHTML = `
-    <div id="libHeader" class="border-b border-[#232a33]">${headerHtml}</div>
-    <div class="px-3 py-2 border-b border-[#1e2530]">
+    <div id="libHeader" class="border-b border-line">${headerHtml}</div>
+    <div class="px-3 py-2 border-b border-hover">
       <input id="libSearch" type="text" placeholder="Search…" autocomplete="off" spellcheck="false"
-        class="h-7 w-full rounded-[3px] border border-[#232a33] bg-[#0e1116] px-2.5 font-mono text-[12px] text-[#e6edf3]
-               outline-none placeholder:text-[#3d4553] focus:border-[#d2a24c]" />
+        class="h-7 w-full rounded-[3px] border border-line bg-page px-2.5 font-mono text-[12px] text-fg
+               outline-none placeholder:text-line-hover focus:border-accent" />
     </div>
     <div id="libList" class="max-h-[420px] overflow-y-auto py-1"></div>
   `;
@@ -98,8 +98,8 @@ async function showScripts(channel) {
   buildShell({
     headerHtml: `
       <div class="flex items-center gap-2 px-3 py-2">
-        <button id="libBackBtn" class="shrink-0 text-[11px] text-[#7d8896] hover:text-[#e6edf3]">← Channels</button>
-        <span class="truncate font-mono text-[12px] font-semibold text-[#d2a24c]">${channel}</span>
+        <button id="libBackBtn" class="shrink-0 text-[11px] text-muted hover:text-fg">← Channels</button>
+        <span class="truncate font-mono text-[12px] font-semibold text-accent">${channel}</span>
       </div>`,
     onSearch: applyScriptFilter,
   });
@@ -107,7 +107,7 @@ async function showScripts(channel) {
   panel.querySelector("#libBackBtn")?.addEventListener("click", () => showChannels());
 
   const list = panel.querySelector("#libList");
-  list.innerHTML = `<div class="px-4 py-3 text-[12px] text-[#7d8896]">Loading…</div>`;
+  list.innerHTML = `<div class="px-4 py-3 text-[12px] text-muted">Loading…</div>`;
   try {
     const { scripts } = await fetchLibraryScripts(channel);
     currentScripts = scripts;
@@ -121,14 +121,14 @@ async function showChannels() {
   activeChannel = null;
   buildShell({
     headerHtml: `
-      <div class="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[#7d8896]">
+      <div class="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
         Select Channel
       </div>`,
     onSearch: applyChannelFilter,
   });
 
   const list = panel.querySelector("#libList");
-  list.innerHTML = `<div class="px-4 py-3 text-[12px] text-[#7d8896]">Loading…</div>`;
+  list.innerHTML = `<div class="px-4 py-3 text-[12px] text-muted">Loading…</div>`;
   try {
     const { channels } = await fetchLibraryChannels();
     currentChannels = channels;
@@ -148,7 +148,7 @@ export function toggleLibraryPicker(anchor, onPick) {
     panel.id = "libraryPickerPanel";
     panel.className = [
       "absolute z-50 mt-1 w-[560px] rounded-[4px]",
-      "border border-[#2a3644] bg-[#141922]",
+      "border border-line-strong bg-surface",
       "shadow-[0_12px_32px_rgba(0,0,0,0.5)]",
     ].join(" ");
     panel.hidden = true;

@@ -29,8 +29,8 @@ export function createRunSettings({ button, panel, summary, lockNote, fields }) 
       thinkTime: fields.thinkTime.value,
     });
     summary.innerHTML = parts
-      .map(part => `<span class="${part.warn ? "text-[#e3c664]" : ""}">${escapeHtml(part.text)}</span>`)
-      .join('<span class="text-[#3a4553]"> · </span>');
+      .map(part => `<span class="${part.warn ? "text-warn" : ""}">${escapeHtml(part.text)}</span>`)
+      .join('<span class="text-line-hover"> · </span>');
     button.title = parts.map(part => part.text).join(" · ");
   }
 

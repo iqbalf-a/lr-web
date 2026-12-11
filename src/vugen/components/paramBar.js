@@ -113,9 +113,9 @@ export function createParamBar(root, { onChange, onOpenModal }) {
       return;
     }
 
-    root.innerHTML = `<div class="flex items-center justify-between pb-1 mb-1 border-b border-[#232a33]">
-      <span class="text-[11px] text-[#5b6572]">Parameters for <span class="font-mono text-[#7d8896]">${escapeHtml(activePath?.split("/").pop() ?? "")}</span></span>
-      ${onOpenModal ? `<button type="button" class="pm-open-modal text-[11px] text-[#d2a24c] hover:text-[#e0b35a] transition-colors">Manage All ›</button>` : ""}
+    root.innerHTML = `<div class="flex items-center justify-between pb-1 mb-1 border-b border-line">
+      <span class="text-[11px] text-dim">Parameters for <span class="font-mono text-muted">${escapeHtml(activePath?.split("/").pop() ?? "")}</span></span>
+      ${onOpenModal ? `<button type="button" class="pm-open-modal text-[11px] text-accent hover:text-accent-hover transition-colors">Manage All ›</button>` : ""}
     </div>` + params.map(param => {
       const editable = Boolean(param.prmFile) && !isRunning;
       const parent = param.selectNextRow === "SameLine" ? all.find(p => p.name === param.sameLineAs) : null;
@@ -126,16 +126,16 @@ export function createParamBar(root, { onChange, onOpenModal }) {
 
       const field = (label, name, options, current, locked) => `
         <label class="flex min-w-0 flex-col gap-0.5" title="${escapeHtml(locked ? lockTitle : noPrmTitle)}">
-          <span class="text-[11px] text-[#7d8896]">${label}${locked ? ` <span class="text-[#5b6572]">· from {${escapeHtml(parent.name)}}</span>` : ""}</span>
+          <span class="text-[11px] text-muted">${label}${locked ? ` <span class="text-dim">· from {${escapeHtml(parent.name)}}</span>` : ""}</span>
           <select class="ui-field w-full" data-param="${escapeHtml(param.name)}" data-field="${name}"${editable && !locked ? "" : " disabled"}>${options(current)}</select>
         </label>`;
 
       return `
         <div class="py-1.5 text-[12px]">
           <div class="mb-1 flex items-baseline gap-2">
-            <span class="font-mono text-[#e6edf3]">{${escapeHtml(param.name)}}</span>
-            <span class="font-mono text-[11px] text-[#5b6572]">${escapeHtml(param.column ?? "")} · ${param.rows} rows</span>
-            ${dependents.length ? `<span class="text-[11px] text-[#5b8db8]">leads ${escapeHtml(dependents.join(", "))}</span>` : ""}
+            <span class="font-mono text-fg">{${escapeHtml(param.name)}}</span>
+            <span class="font-mono text-[11px] text-dim">${escapeHtml(param.column ?? "")} · ${param.rows} rows</span>
+            ${dependents.length ? `<span class="text-[11px] text-info-muted">leads ${escapeHtml(dependents.join(", "))}</span>` : ""}
           </div>
           <div class="grid grid-cols-3 gap-2">
             ${field("Select next row", "selectNextRow", () => selectNextRowHtml(param, all), null, false)}

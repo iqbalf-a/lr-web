@@ -26,9 +26,9 @@ const MAX_DISPLAY = 500;
 
 function getLevelColor(level) {
   switch (level) {
-    case "error": return "text-[#f08a8a]";
-    case "warn": return "text-[#e3c664]";
-    default: return "text-[#aab4c0]";
+    case "error": return "text-danger";
+    case "warn": return "text-warn";
+    default: return "text-fg-subtle";
   }
 }
 
@@ -48,7 +48,7 @@ function formatTime(ts) {
 function rowHtml(entry) {
   const location = entry.file ? `${entry.file}:${entry.line ?? ""}` : "";
   const hidden = !visibleLevels[entry.level] ? " hidden" : "";
-  return `<div class="log-row grid grid-cols-[84px_104px_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-0.5 hover:bg-[#161c24] ${getLevelColor(entry.level)}${hidden}" data-level="${entry.level}"><span class="font-mono text-[11px] tabular-nums text-[#5b6572]">${formatTime(entry.ts)}</span><span class="truncate font-mono text-[11px] text-[#7d8896]" title="${escapeHtml(location)}">${escapeHtml(location)}</span><span class="text-[12px] leading-snug [overflow-wrap:anywhere]"><span class="mr-1 inline-block w-3 text-center">${getLevelIcon(entry.level)}</span>${escapeHtml(entry.msg)}</span></div>`;
+  return `<div class="log-row grid grid-cols-[84px_104px_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-0.5 hover:bg-surface ${getLevelColor(entry.level)}${hidden}" data-level="${entry.level}"><span class="font-mono text-[11px] tabular-nums text-dim">${formatTime(entry.ts)}</span><span class="truncate font-mono text-[11px] text-muted" title="${escapeHtml(location)}">${escapeHtml(location)}</span><span class="text-[12px] leading-snug [overflow-wrap:anywhere]"><span class="mr-1 inline-block w-3 text-center">${getLevelIcon(entry.level)}</span>${escapeHtml(entry.msg)}</span></div>`;
 }
 
 function render() {
@@ -63,7 +63,7 @@ function render() {
     renderedRunId = runId;
     renderedCount = 0;
     if (logs.length === 0) {
-      contentEl.innerHTML = '<div class="p-4 text-center text-[12px] text-[#5b6572]">No log entries yet — run a script to see output</div>';
+      contentEl.innerHTML = '<div class="p-4 text-center text-[12px] text-dim">No log entries yet — run a script to see output</div>';
       if (countEl) countEl.textContent = "0";
       return;
     }
@@ -112,18 +112,18 @@ function makeFilterBtn(level, label, color) {
 export function createLogPanel(container) {
   root = container;
   root.innerHTML = `
-    <div class="flex h-full flex-col bg-[#141922]">
+    <div class="flex h-full flex-col bg-surface">
       <div class="panel-toolbar flex-wrap">
-        <span class="text-[12px] font-medium text-[#e6edf3]">Log</span>
+        <span class="text-[12px] font-medium text-fg">Log</span>
         <span id="logCount" class="ui-count">0</span>
         <div class="flex items-center gap-1">
-          ${makeFilterBtn("info", "Info", "#7db8f0")}
-          ${makeFilterBtn("warn", "Warn", "#e3c664")}
-          ${makeFilterBtn("error", "Error", "#f08a8a")}
+          ${makeFilterBtn("info", "Info", "var(--color-info)")}
+          ${makeFilterBtn("warn", "Warn", "var(--color-warn)")}
+          ${makeFilterBtn("error", "Error", "var(--color-danger)")}
         </div>
-        <button id="logClear" class="h-5 rounded border border-[#2a3644] px-1.5 text-[10px] text-[#7d8896] hover:border-[#3d4f63] hover:text-[#c9d1d9]" title="Clear log">Clear</button>
-        <label class="ml-auto flex cursor-pointer items-center gap-2 text-[11px] text-[#7d8896]">
-          <input type="checkbox" id="autoScroll" checked class="accent-[#d2a24c]">
+        <button id="logClear" class="h-5 rounded border border-line-strong px-1.5 text-[10px] text-muted hover:border-line-hover hover:text-fg-soft" title="Clear log">Clear</button>
+        <label class="ml-auto flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+          <input type="checkbox" id="autoScroll" checked class="accent-accent">
           Auto-scroll
         </label>
       </div>

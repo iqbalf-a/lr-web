@@ -13,7 +13,7 @@ Satu URL, satu login profile, satu proses Node.
 ## Requirement
 
 - Node.js **22.5 atau lebih baru** (panel Errors memakai `node:sqlite` bawaan).
-- Tidak butuh internet saat berjalan: font dan Chart.js sudah ada di `public/`, DuckDB tidak memakai extension.
+- Tidak butuh internet saat berjalan: Chart.js sudah ada di `public/vendor/`, font memakai font sistem, DuckDB tidak memakai extension.
 
 ## Menjalankan
 
@@ -105,7 +105,8 @@ src/
   shell/                  profile picker + state profile bersama
   vugen/                  frontend VuGen (template.js = markup, main.js = aplikasi)
   analysis/               frontend Analysis (template.js = markup, main.js = aplikasi)
-  style.css               entry Tailwind tunggal
+  style.css               entry Tailwind tunggal (+ gaya shell)
+  theme.css               design token: semua warna aplikasi
 samples/                  contoh skrip VuGen
 ```
 
@@ -123,7 +124,28 @@ Mengikuti `MERGE-PLAN.md` (2026-12-09), dengan beberapa penyesuaian:
   `profilePicker.js` vugen-web dihapus.
 - `server/analysis/errors.js` meng-import `src/analysis/state.js` dan `src/analysis/state.js`
   meng-import `server/analysis/group-utils.js` (modul murni yang dipakai server dan browser).
-- Font tetap di `public/fonts/` (bukan `public/vendor/`) supaya URL di CSS tidak berubah.
+- **Satu tema untuk dua mode: tema gelap VuGen.** Tema terang/gelap lra-web, tombol ganti tema,
+  latar crosshatch, dan web font (Space Grotesk/JetBrains Mono) dihapus. Kedua mode memakai font sistem
+  dan warna yang sama.
+
+## Tema dan aturan gaya
+
+Semua warna didefinisikan sekali di `src/theme.css` (`@theme static`, Tailwind v4). VuGen dan
+Analysis memakai token yang sama, dengan aturan yang sama:
+
+- Di markup, pakai utility token: `bg-surface`, `bg-raised`, `text-fg`, `text-muted`,
+  `border-line`, `bg-accent text-on-accent`, `text-danger`, `bg-ok/20`. Jangan pakai warna hex
+  (`bg-[#141922]`) atau palet bawaan Tailwind (`text-red-400`).
+- Di CSS dan JS, pakai variabelnya: `var(--color-accent)`. Untuk versi transparan pakai
+  `color-mix(in srgb, var(--color-danger) 20%, transparent)`, bukan `rgba(...)`.
+- Font monospace memakai class `font-mono`, bukan `style="font-family: ..."`.
+- Warna seri grafik diambil dari `--color-chart-1..6` lewat `chartColor(index)`
+  (`src/analysis/format.js`). Nilainya harus hex karena Chart.js membuat gradien dari situ.
+- `@theme static` dipakai supaya token yang hanya dibaca dari JS (palet grafik) tidak dibuang
+  Tailwind saat build.
+
+Yang sengaja tetap hex: warna syntax highlighting CodeMirror dan minimap editor, serta HTML
+snapshot respons yang ditampilkan di iframe terpisah.
 
 Test: 4 test yang gagal (`transpile` golden ×2, `parseRuntimeSettings`, `R7 correlation regex`)
 sudah gagal di vugen-web sebelum digabung. `run.runtime-settings` dan `run.lifecycle` kadang

@@ -3,14 +3,14 @@
 // Profile dropdown dipindah ke top bar bersama (src/shell/).
 export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] flex-col overflow-hidden">
       <!-- ── Header dua tier ── -->
-      <header class="shrink-0 border-b border-[#232a33] bg-[#141922]">
+      <header class="shrink-0 border-b border-line bg-surface">
 
         <!-- Tier 1: project / path zone -->
-        <div class="flex items-center gap-2 border-b border-[#1a2030] px-4 py-1.5">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-1.5">
 
           <div class="mr-2 flex shrink-0 items-baseline gap-2">
             <span class="text-[13px] font-bold tracking-tight">VuGen</span>
-            <span class="text-[10px] font-semibold text-[#7d8896]">run + snapshot</span>
+            <span class="text-[10px] font-semibold text-muted">run + snapshot</span>
           </div>
 
           <!-- Path zone: tampil saat belum ada project atau setelah klik Change -->
@@ -20,27 +20,27 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
               list="scriptPathHistory"
               placeholder="C:\\path\\to\\script"
               spellcheck="false"
-              class="h-7 min-w-0 flex-1 rounded-[3px] border border-[#232a33] bg-[#1b212b] px-2 font-mono text-[12px] text-[#e6edf3] outline-none placeholder:text-[#5b6572] focus:border-[#d2a24c]"
+              class="h-7 min-w-0 flex-1 rounded-[3px] border border-line bg-raised px-2 font-mono text-[12px] text-fg outline-none placeholder:text-dim focus:border-accent"
             />
             <datalist id="scriptPathHistory"></datalist>
             <button id="openBtn" type="button"
-              class="h-7 shrink-0 cursor-pointer rounded-[3px] border border-[#2a3644] bg-transparent px-3 text-[12px] font-medium text-[#c9d1d9] hover:border-[#3d4f63] hover:text-[#e6edf3] focus-visible:outline focus-visible:outline-[#d2a24c]">
+              class="h-7 shrink-0 cursor-pointer rounded-[3px] border border-line-strong bg-transparent px-3 text-[12px] font-medium text-fg-soft hover:border-line-hover hover:text-fg focus-visible:outline focus-visible:outline-accent">
               Open
             </button>
             <button id="browseBtn" type="button" title="Select script from server library"
-              class="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[3px] border border-transparent px-2 text-[12px] font-medium text-[#7d8896] hover:border-[#2a3644] hover:text-[#c9d1d9] disabled:cursor-not-allowed disabled:opacity-40">
+              class="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[3px] border border-transparent px-2 text-[12px] font-medium text-muted hover:border-line-strong hover:text-fg-soft disabled:cursor-not-allowed disabled:opacity-40">
               Browse
               <svg width="8" height="5" viewBox="0 0 8 5" fill="currentColor" aria-hidden="true"><path d="M0 0.5L4 4.5L8 0.5H0Z"/></svg>
             </button>
           </div>
 
           <!-- Project chip: tampil saat project sudah dibuka -->
-          <div id="projectChip" hidden class="flex min-w-0 shrink items-center gap-0 overflow-hidden rounded-[3px] border border-[#2a3644]">
+          <div id="projectChip" hidden class="flex min-w-0 shrink items-center gap-0 overflow-hidden rounded-[3px] border border-line-strong">
             <span id="projectChipName"
-              class="flex h-7 min-w-0 flex-1 items-center truncate bg-[#1b212b] px-2.5 font-mono text-[12px] text-[#c9d1d9]">
+              class="flex h-7 min-w-0 flex-1 items-center truncate bg-raised px-2.5 font-mono text-[12px] text-fg-soft">
             </span>
             <button id="changeProjectBtn" type="button"
-              class="flex h-7 shrink-0 cursor-pointer items-center border-l border-[#2a3644] bg-[#141922] px-2.5 text-[11px] text-[#7d8896] hover:bg-[#1e2734] hover:text-[#c9d1d9]">
+              class="flex h-7 shrink-0 cursor-pointer items-center border-l border-line-strong bg-surface px-2.5 text-[11px] text-muted hover:bg-hover hover:text-fg-soft">
               Change
             </button>
           </div>
@@ -54,37 +54,37 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
         <!-- Tier 2: run controls -->
         <div class="flex items-center gap-1.5 px-4 py-1.5">
           <button id="runBtn" type="button" disabled title="Run (F5)"
-            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-[3px] border border-[#d2a24c] bg-[#d2a24c] px-4 text-[12px] font-bold tracking-wide text-[#1c1200] hover:bg-[#e0b05a] disabled:cursor-not-allowed disabled:opacity-40">
+            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-[3px] border border-accent bg-accent px-4 text-[12px] font-bold tracking-wide text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
             <svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M0 0.5L9 5L0 9.5V0.5Z"/></svg>
             Run
           </button>
           <button id="stopBtn" type="button" disabled title="Stop (Shift+F5)"
             class="flex h-8 items-center gap-1.5 rounded-[3px] border px-3 text-[12px] font-medium
-                   border-red-900/70 text-red-400 hover:border-red-600 hover:text-red-300
-                   disabled:cursor-not-allowed disabled:border-[#232a33] disabled:text-[#5b6572] disabled:opacity-30">
+                   border-danger/40 text-danger hover:border-danger hover:text-danger
+                   disabled:cursor-not-allowed disabled:border-line disabled:text-dim disabled:opacity-30">
             <svg width="9" height="9" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true"><rect width="9" height="9" rx="1"/></svg>
             Stop
           </button>
           <button id="resumeBtn" type="button" disabled
             class="h-8 rounded-[3px] border px-3 text-[12px] font-medium
-                   border-[#d2a24c]/50 text-[#d2a24c] hover:border-[#d2a24c] hover:text-[#e0b05a]
-                   disabled:cursor-not-allowed disabled:border-[#232a33] disabled:text-[#5b6572] disabled:opacity-30">
+                   border-accent/50 text-accent hover:border-accent hover:text-accent-hover
+                   disabled:cursor-not-allowed disabled:border-line disabled:text-dim disabled:opacity-30">
             Resume
           </button>
 
-          <div class="mx-1 h-5 w-px shrink-0 bg-[#2a3644]"></div>
+          <div class="mx-1 h-5 w-px shrink-0 bg-line-strong"></div>
 
           <div class="relative">
             <button id="runSettingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="runSettingsPanel"
-              class="flex h-8 max-w-[360px] cursor-pointer items-center gap-2 rounded-[3px] border border-[#232a33] bg-[#1b212b] px-3 text-[12px] font-medium hover:border-[#3a4553] aria-expanded:border-[#d2a24c]">
+              class="flex h-8 max-w-[360px] cursor-pointer items-center gap-2 rounded-[3px] border border-line bg-raised px-3 text-[12px] font-medium hover:border-line-hover aria-expanded:border-accent">
               <span class="shrink-0">Run settings</span>
-              <span id="runSettingsSummary" class="min-w-0 truncate font-mono text-[10px] font-normal text-[#7d8896]"></span>
-              <span class="shrink-0 text-[9px] text-[#7d8896]" aria-hidden="true">▾</span>
+              <span id="runSettingsSummary" class="min-w-0 truncate font-mono text-[10px] font-normal text-muted"></span>
+              <span class="shrink-0 text-[9px] text-muted" aria-hidden="true">▾</span>
             </button>
 
             <div id="runSettingsPanel" role="dialog" aria-label="Run settings" tabindex="-1" hidden
-              class="absolute left-0 top-full z-50 mt-1.5 max-h-[calc(100vh-90px)] w-[340px] overflow-y-auto rounded-[4px] border border-[#2a3644] bg-[#141922] shadow-[0_12px_32px_rgba(0,0,0,0.5)] outline-none">
-              <p id="runSettingsLock" hidden class="border-b border-[#232a33] bg-[#1b212b] px-3 py-1.5 text-[11px] text-[#e3c664]">Locked while a run is in progress.</p>
+              class="absolute left-0 top-full z-50 mt-1.5 max-h-[calc(100vh-90px)] w-[340px] overflow-y-auto rounded-[4px] border border-line-strong bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.5)] outline-none">
+              <p id="runSettingsLock" hidden class="border-b border-line bg-raised px-3 py-1.5 text-[11px] text-warn">Locked while a run is in progress.</p>
 
               <div class="section-head border-b-0 pt-1">Iterations</div>
               <div class="px-3 pb-2">
@@ -121,7 +121,7 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
                 </label>
               </div>
 
-              <div class="section-head border-t border-b-0 pt-1">Timeouts &amp; HTTP <span id="rtsFile" class="ml-1 font-mono text-[10px] font-normal text-[#7d8896]"></span></div>
+              <div class="section-head border-t border-b-0 pt-1">Timeouts &amp; HTTP <span id="rtsFile" class="ml-1 font-mono text-[10px] font-normal text-muted"></span></div>
               <div class="px-3 pb-2">
                 <label class="setting-row">
                   <span class="setting-text"><span class="setting-name">HTTP request connect timeout</span><span class="setting-hint">Seconds to wait for a connection (ConnectTimeout).</span></span>
@@ -143,14 +143,14 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
                   <span class="setting-text"><span class="setting-name">Mark HTTP errors as warnings</span><span class="setting-hint">HTTP 4xx/5xx is logged as a warning and the step continues (HttpErrorsAsWarnings).</span></span>
                   <input type="checkbox" id="rtsHttpErrorsAsWarnings" class="ui-toggle" data-rts="httpErrorsAsWarnings" />
                 </label>
-                <p id="rtsNote" class="pt-1 text-[11px] text-[#7d8896]">Saved to default.cfg [WEB] when changed.</p>
+                <p id="rtsNote" class="pt-1 text-[11px] text-muted">Saved to default.cfg [WEB] when changed.</p>
               </div>
             </div>
           </div>
 
           <div class="ml-auto">
             <button id="layoutResetBtn" type="button" title="Reset panel widths to default"
-              class="flex h-7 cursor-pointer items-center gap-1.5 rounded-[3px] border border-transparent px-2 text-[11px] text-[#5b6572] hover:border-[#2a3644] hover:text-[#c9d1d9]">
+              class="flex h-7 cursor-pointer items-center gap-1.5 rounded-[3px] border border-transparent px-2 text-[11px] text-dim hover:border-line-strong hover:text-fg-soft">
               <svg width="13" height="11" viewBox="0 0 13 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
                 <rect x="0.75" y="0.75" width="2.5" height="9.5" rx="0.75"/>
                 <rect x="5.25" y="0.75" width="2.5" height="9.5" rx="0.75"/>
@@ -166,9 +166,9 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
       <!-- ── Tiga area: kiri/kanan lebar bisa di-drag, tengah fleksibel ── -->
       <main class="flex min-h-0 flex-1">
         <!-- Kiri: tab Script (FileTree+Actions+Params) | tab Run (StepList) -->
-        <aside id="panelLeft" class="flex min-h-0 shrink-0 flex-col border-r border-[#232a33] bg-[#121821]" style="width:250px">
+        <aside id="panelLeft" class="flex min-h-0 shrink-0 flex-col border-r border-line bg-sunken" style="width:250px">
           <!-- Left tab bar -->
-          <div id="leftTabBar" class="flex h-8 shrink-0 items-stretch border-b border-[#232a33]" role="tablist" aria-label="Left panel tabs">
+          <div id="leftTabBar" class="flex h-8 shrink-0 items-stretch border-b border-line" role="tablist" aria-label="Left panel tabs">
             <button type="button" data-left-tab="script"
               class="ui-tab flex-1 text-[11px]" role="tab" aria-selected="true">Script</button>
             <button type="button" data-left-tab="run"
@@ -179,44 +179,44 @@ export const template = `    <div class="flex h-[calc(100vh-var(--shell-h))] fle
           <div id="leftScriptSection" class="flex min-h-0 flex-1 flex-col">
             <div class="flex max-h-[38%] min-h-0 shrink-0 flex-col">
               <div class="section-head">Script Files</div>
-              <div id="fileTree" class="min-h-0 flex-1 overflow-auto px-2 py-2 text-[12px] text-[#5b6572]">No folder opened.</div>
+              <div id="fileTree" class="min-h-0 flex-1 overflow-auto px-2 py-2 text-[12px] text-dim">No folder opened.</div>
             </div>
-            <div id="actionSection" hidden class="flex shrink-0 flex-col border-t border-[#232a33]" style="max-height:30%">
+            <div id="actionSection" hidden class="flex shrink-0 flex-col border-t border-line" style="max-height:30%">
               <div class="section-head flex items-center justify-between">
                 <span>Actions</span>
                 <button id="addActionBtn" title="Add new action"
-                  class="flex h-5 w-5 items-center justify-center rounded border border-[#2a3644] text-[#7d8896] hover:border-[#d2a24c] hover:text-[#e6edf3]">
+                  class="flex h-5 w-5 items-center justify-center rounded border border-line-strong text-muted hover:border-accent hover:text-fg">
                   <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>
                 </button>
               </div>
               <div id="actionList" class="min-h-0 overflow-y-auto text-[12px]"></div>
             </div>
-            <div id="paramsSectionBtn" hidden class="section-head border-t flex cursor-pointer items-center justify-between hover:bg-[#1a2030]">
+            <div id="paramsSectionBtn" hidden class="section-head border-t flex cursor-pointer items-center justify-between hover:bg-hover">
               <span>Parameters</span>
-              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="text-[#5b6572]"><path d="M8 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fill-rule="evenodd" d="M8 0a1 1 0 0 1 .894.553l.998 1.996a6.02 6.02 0 0 1 1.223.709l2.14-.535a1 1 0 0 1 1.098.48l1 1.732a1 1 0 0 1-.17 1.196l-1.55 1.55a6.13 6.13 0 0 1 0 1.638l1.55 1.55a1 1 0 0 1 .17 1.196l-1 1.732a1 1 0 0 1-1.097.48l-2.141-.534a6.02 6.02 0 0 1-1.223.708l-.998 1.996A1 1 0 0 1 8 16a1 1 0 0 1-.894-.553l-.998-1.996a6.02 6.02 0 0 1-1.223-.709l-2.14.535a1 1 0 0 1-1.098-.48l-1-1.732a1 1 0 0 1 .17-1.196l1.55-1.55a6.13 6.13 0 0 1 0-1.638L.617 5.13a1 1 0 0 1-.17-1.196l1-1.732a1 1 0 0 1 1.097-.48l2.141.534a6.02 6.02 0 0 1 1.223-.708L6.894.553A1 1 0 0 1 8 0Z"/></svg>
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" class="text-dim"><path d="M8 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fill-rule="evenodd" d="M8 0a1 1 0 0 1 .894.553l.998 1.996a6.02 6.02 0 0 1 1.223.709l2.14-.535a1 1 0 0 1 1.098.48l1 1.732a1 1 0 0 1-.17 1.196l-1.55 1.55a6.13 6.13 0 0 1 0 1.638l1.55 1.55a1 1 0 0 1 .17 1.196l-1 1.732a1 1 0 0 1-1.097.48l-2.141-.534a6.02 6.02 0 0 1-1.223.708l-.998 1.996A1 1 0 0 1 8 16a1 1 0 0 1-.894-.553l-.998-1.996a6.02 6.02 0 0 1-1.223-.709l-2.14.535a1 1 0 0 1-1.098-.48l-1-1.732a1 1 0 0 1 .17-1.196l1.55-1.55a6.13 6.13 0 0 1 0-1.638L.617 5.13a1 1 0 0 1-.17-1.196l1-1.732a1 1 0 0 1 1.097-.48l2.141.534a6.02 6.02 0 0 1 1.223-.708L6.894.553A1 1 0 0 1 8 0Z"/></svg>
             </div>
           </div>
 
           <!-- Run tab -->
           <div id="leftRunSection" class="hidden min-h-0 flex-1 flex-col">
-            <div id="stepList" class="min-h-0 flex-1 overflow-auto font-mono text-[12px] text-[#5b6572]"><div class="px-3 py-2">No run results yet.</div></div>
+            <div id="stepList" class="min-h-0 flex-1 overflow-auto font-mono text-[12px] text-dim"><div class="px-3 py-2">No run results yet.</div></div>
           </div>
         </aside>
-        <div id="resizerLeft" class="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#d2a24c]/25 transition-colors" aria-hidden="true"></div>
+        <div id="resizerLeft" class="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-accent/25 transition-colors" aria-hidden="true"></div>
 
         <!-- Tengah: Editor (tab per file) -->
-        <section id="panelCenter" class="flex min-h-0 min-w-[180px] flex-1 flex-col bg-[#0e1116]">
-          <div id="tabBar" class="flex h-9 shrink-0 items-center gap-1 border-b border-[#232a33] bg-[#141922] px-2"></div>
-          <div id="paramBar" class="hidden shrink-0 border-b border-[#232a33] bg-[#10151c] px-3 py-1.5"></div>
+        <section id="panelCenter" class="flex min-h-0 min-w-[180px] flex-1 flex-col bg-page">
+          <div id="tabBar" class="flex h-9 shrink-0 items-center gap-1 border-b border-line bg-surface px-2"></div>
+          <div id="paramBar" class="hidden shrink-0 border-b border-line bg-sunken px-3 py-1.5"></div>
           <div id="editor" class="min-h-0 flex-1 overflow-hidden">
-            <div class="grid h-full place-items-center text-[12px] text-[#5b6572]">No file opened.</div>
+            <div class="grid h-full place-items-center text-[12px] text-dim">No file opened.</div>
           </div>
         </section>
-        <div id="resizerRight" class="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-[#d2a24c]/25 transition-colors" aria-hidden="true"></div>
+        <div id="resizerRight" class="w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-accent/25 transition-colors" aria-hidden="true"></div>
 
         <!-- Kanan: panel tab (Snapshot, Parameter, Log) -->
-        <section id="panelRight" class="flex min-h-0 shrink-0 flex-col border-l border-[#232a33] bg-[#141922]" style="width:340px">
-          <div id="panelTabBar" class="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-[#232a33] px-1" role="tablist" aria-label="Right panel tabs"></div>
+        <section id="panelRight" class="flex min-h-0 shrink-0 flex-col border-l border-line bg-surface" style="width:340px">
+          <div id="panelTabBar" class="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-line px-1" role="tablist" aria-label="Right panel tabs"></div>
           <div class="min-h-0 flex-1 overflow-hidden" id="panelContainer">
             <div id="snapshotPanel" class="h-full" role="tabpanel"></div>
             <div id="parameterPanel" class="h-full hidden" role="tabpanel"></div>

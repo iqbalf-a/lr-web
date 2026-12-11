@@ -737,10 +737,10 @@ async function saveActive() {
 function updateFileTreeActive(activePath) {
   els.fileTree.querySelectorAll("button[data-path]").forEach((btn) => {
     const isActive = btn.dataset.path === activePath;
-    btn.classList.toggle("bg-[#243044]", isActive);
-    btn.classList.toggle("text-[#e6edf3]", isActive);
-    btn.classList.toggle("text-[#9aa7b8]", !isActive);
-    btn.classList.toggle("hover:bg-[#1b212b]", !isActive);
+    btn.classList.toggle("bg-selected", isActive);
+    btn.classList.toggle("text-fg", isActive);
+    btn.classList.toggle("text-fg-subtle", !isActive);
+    btn.classList.toggle("hover:bg-raised", !isActive);
   });
 }
 
@@ -750,7 +750,7 @@ function renderTabs() {
     const active = path === activePath;
     const item = document.createElement("div");
     item.className = `flex items-center rounded-[3px] font-mono text-[11.5px] ${
-      active ? "bg-[#243044] text-[#e6edf3]" : "text-[#9aa7b8] hover:bg-[#1b212b]"
+      active ? "bg-selected text-fg" : "text-fg-subtle hover:bg-raised"
     }`;
 
     const label = document.createElement("button");
@@ -766,7 +766,7 @@ function renderTabs() {
 
     if (doc.text !== doc.saved) {
       const dot = document.createElement("span");
-      dot.className = "text-[#d2a24c] shrink-0";
+      dot.className = "text-accent shrink-0";
       dot.textContent = "●";
       dot.title = "Unsaved";
       label.append(dot);
@@ -776,7 +776,7 @@ function renderTabs() {
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
-    closeBtn.className = "flex items-center justify-center w-5 h-5 mr-0.5 rounded text-[#5b6572] hover:text-[#e6edf3] hover:bg-[#1b212b]";
+    closeBtn.className = "flex items-center justify-center w-5 h-5 mr-0.5 rounded text-dim hover:text-fg hover:bg-raised";
     closeBtn.title = "Close tab";
     closeBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     closeBtn.addEventListener("click", (e) => { e.stopPropagation(); closeDoc(path); });
@@ -792,13 +792,13 @@ function renderTabs() {
 
   // Container kanan: action buttons — selalu terlihat
   const actionsArea = document.createElement("div");
-  actionsArea.className = "flex shrink-0 items-center border-l border-[#232a33] pl-1";
+  actionsArea.className = "flex shrink-0 items-center border-l border-line pl-1";
 
   const wrapBtn = document.createElement("button");
   wrapBtn.type = "button";
   wrapBtn.title = wordWrapEnabled ? "Disable word wrap" : "Enable word wrap";
   wrapBtn.className = `flex items-center gap-1 rounded px-2 py-1 text-[11px] font-sans transition-colors ${
-    wordWrapEnabled ? "text-[#d2a24c] bg-[#1b212b]" : "text-[#5b6572] hover:text-[#9aa7b8]"
+    wordWrapEnabled ? "text-accent bg-raised" : "text-dim hover:text-fg-subtle"
   }`;
   wrapBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4h12M2 8h8a2 2 0 0 1 0 4H8m2 0-2 2m2-2-2-2"/></svg><span>Wrap</span>`;
   wrapBtn.addEventListener("click", () => {
@@ -811,7 +811,7 @@ function renderTabs() {
   const beautifyBtn = document.createElement("button");
   beautifyBtn.type = "button";
   beautifyBtn.title = "Beautify (Shift+Alt+F)";
-  beautifyBtn.className = "flex items-center gap-1 rounded px-2 py-1 text-[11px] font-sans text-[#5b6572] hover:text-[#9aa7b8] transition-colors";
+  beautifyBtn.className = "flex items-center gap-1 rounded px-2 py-1 text-[11px] font-sans text-dim hover:text-fg-subtle transition-colors";
   beautifyBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h3M7 4h7M2 8h7M11 8h3M2 12h5M9 12h5"/></svg><span>Beautify</span>`;
   beautifyBtn.addEventListener("click", () => {
     editor.beautify();
@@ -822,7 +822,7 @@ function renderTabs() {
   const menuBtn = document.createElement("button");
   menuBtn.type = "button";
   menuBtn.title = "Tab actions";
-  menuBtn.className = "flex items-center justify-center w-6 h-6 rounded text-[#5b6572] hover:text-[#9aa7b8] hover:bg-[#1b212b] shrink-0";
+  menuBtn.className = "flex items-center justify-center w-6 h-6 rounded text-dim hover:text-fg-subtle hover:bg-raised shrink-0";
   menuBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="2.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="13.5" r="1.3"/></svg>`;
   menuBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -830,7 +830,7 @@ function renderTabs() {
     const activePath = store.get().activePath;
     const menu = document.createElement("div");
     menu.id = "tabMenu";
-    menu.className = "absolute z-50 min-w-[160px] rounded-[4px] border border-[#2a3644] bg-[#141922] py-1 shadow-[0_8px_24px_rgba(0,0,0,0.5)] text-[12px]";
+    menu.className = "absolute z-50 min-w-[160px] rounded-[4px] border border-line-strong bg-surface py-1 shadow-[0_8px_24px_rgba(0,0,0,0.5)] text-[12px]";
     const rect = menuBtn.getBoundingClientRect();
     menu.style.cssText = `top:${rect.bottom + 4}px;right:${document.documentElement.clientWidth - rect.right}px;position:fixed`;
     const item = (label, disabled, fn) => {
@@ -838,7 +838,7 @@ function renderTabs() {
       el.type = "button";
       el.textContent = label;
       el.disabled = disabled;
-      el.className = "w-full text-left px-3 py-1.5 hover:bg-[#1b212b] text-[#e6edf3] disabled:opacity-40 disabled:cursor-not-allowed";
+      el.className = "w-full text-left px-3 py-1.5 hover:bg-raised text-fg disabled:opacity-40 disabled:cursor-not-allowed";
       if (!disabled) el.addEventListener("click", () => { menu.remove(); fn(); });
       return el;
     };
@@ -872,11 +872,11 @@ function confirmDialog(message) {
     const overlay = document.createElement("div");
     overlay.className = "fixed inset-0 z-[300] flex items-center justify-center bg-black/50";
     overlay.innerHTML = `
-      <div class="w-[340px] rounded-[6px] border border-[#2a3644] bg-[#141922] shadow-[0_16px_40px_rgba(0,0,0,.7)] px-5 py-4">
-        <p class="mb-4 text-[12px] text-[#c9d1d9]">${message}</p>
+      <div class="w-[340px] rounded-[6px] border border-line-strong bg-surface shadow-[0_16px_40px_rgba(0,0,0,.7)] px-5 py-4">
+        <p class="mb-4 text-[12px] text-fg-soft">${message}</p>
         <div class="flex justify-end gap-2">
-          <button id="cfmCancel" class="h-7 rounded border border-[#2a3644] px-3 text-[11px] text-[#7d8896] hover:border-[#3d4f63] hover:text-[#c9d1d9]">Cancel</button>
-          <button id="cfmOk" class="h-7 rounded border border-[#d2a24c] bg-[#d2a24c] px-3 text-[11px] font-bold text-[#1c1200] hover:bg-[#e0b05a]">Close</button>
+          <button id="cfmCancel" class="h-7 rounded border border-line-strong px-3 text-[11px] text-muted hover:border-line-hover hover:text-fg-soft">Cancel</button>
+          <button id="cfmOk" class="h-7 rounded border border-accent bg-accent px-3 text-[11px] font-bold text-on-accent hover:bg-accent-hover">Close</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);

@@ -43,7 +43,7 @@ function fmtMs(ms) {
 }
 
 function emptyHtml(msg) {
-  return `<div class="p-4 text-center text-[12px] text-[#5b6572]">${escapeHtml(msg)}</div>`;
+  return `<div class="p-4 text-center text-[12px] text-dim">${escapeHtml(msg)}</div>`;
 }
 
 function render() {
@@ -70,23 +70,23 @@ function render() {
 
   const rows = summary.map(s => {
     const avgMs = s.count > 0 ? s.totalMs / s.count : 0;
-    const statusClass = s.fail > 0 ? "text-red-400" : "text-green-400";
+    const statusClass = s.fail > 0 ? "text-danger" : "text-ok";
     const statusLabel = s.fail > 0 ? `${s.pass}P ${s.fail}F` : `${s.pass}P`;
     return `
-      <tr class="border-t border-[#232a33] align-top hover:bg-[#161c24]">
-        <td class="px-3 py-1 font-mono text-[#aab4c0] [overflow-wrap:anywhere]">${escapeHtml(s.name)}</td>
-        <td class="px-3 py-1 text-right text-[#7d8896]">${s.count}</td>
+      <tr class="border-t border-line align-top hover:bg-surface">
+        <td class="px-3 py-1 font-mono text-fg-subtle [overflow-wrap:anywhere]">${escapeHtml(s.name)}</td>
+        <td class="px-3 py-1 text-right text-muted">${s.count}</td>
         <td class="px-3 py-1 text-center font-semibold ${statusClass}">${statusLabel}</td>
-        <td class="px-3 py-1 text-right text-[#aab4c0]">${fmtMs(s.minMs)}</td>
-        <td class="px-3 py-1 text-right text-[#aab4c0]">${fmtMs(avgMs)}</td>
-        <td class="px-3 py-1 text-right text-[#aab4c0]">${fmtMs(s.maxMs)}</td>
+        <td class="px-3 py-1 text-right text-fg-subtle">${fmtMs(s.minMs)}</td>
+        <td class="px-3 py-1 text-right text-fg-subtle">${fmtMs(avgMs)}</td>
+        <td class="px-3 py-1 text-right text-fg-subtle">${fmtMs(s.maxMs)}</td>
       </tr>`;
   }).join("");
 
   contentEl.innerHTML = `
     <div class="flex-1 overflow-auto">
       <table class="w-full table-fixed border-collapse text-[11px]">
-        <thead class="sticky top-0 bg-[#1b212b] text-left text-[#7d8896]">
+        <thead class="sticky top-0 bg-raised text-left text-muted">
           <tr>
             <th class="px-3 py-1.5 font-semibold">Name</th>
             <th class="px-3 py-1.5 text-right font-semibold">N</th>
@@ -105,9 +105,9 @@ function render() {
 export function createTransactionsPanel(container) {
   root = container;
   lastRenderKey = "";
-  root.innerHTML = `<div class="flex h-full flex-col bg-[#141922]">
+  root.innerHTML = `<div class="flex h-full flex-col bg-surface">
     <div class="panel-toolbar">
-      <span class="text-[12px] font-medium text-[#e6edf3]">Transactions</span>
+      <span class="text-[12px] font-medium text-fg">Transactions</span>
       <span id="txnCount" class="ui-count">0</span>
     </div>
     <div id="txn-content" class="flex min-h-0 flex-1 flex-col"></div>
