@@ -99,12 +99,18 @@ const APP_SCRIPT_DIRS = APP_DIRS.flatMap((dir) => [path.join(dir, "samples"), pa
 
 /**
  * Folder yang boleh dibuka sebagai folder script, dari env `LR_WEB_SCRIPT_ROOTS`
- * (dipisah `;`) ditambah `VUGEN_SCRIPT_LIBRARY`. Kosong = semua folder boleh.
+ * (dipisah `;`) ditambah `VUGEN_SCRIPT_LIBRARY` dan root project di `VUGEN_PROJECTS`.
+ * Kosong = semua folder boleh. Hanya dari env: project yang disimpan admin di projects.json
+ * harus berada di dalam folder ini (lihat server/projects/store.js), bukan memperluasnya.
  * @returns {string[]}
  */
 export function allowedScriptRoots() {
   const roots = (process.env.LR_WEB_SCRIPT_ROOTS ?? "").split(";");
   if (process.env.VUGEN_SCRIPT_LIBRARY) roots.push(process.env.VUGEN_SCRIPT_LIBRARY);
+  for (const entry of (process.env.VUGEN_PROJECTS ?? "").split(";")) {
+    const at = entry.indexOf("=");
+    if (at > 0) roots.push(entry.slice(at + 1));
+  }
   return roots.map((root) => root.trim()).filter(Boolean).map((root) => path.resolve(root));
 }
 
@@ -118,7 +124,7 @@ export function assertAllowedScriptDir(dir) {
   }
   const roots = allowedScriptRoots();
   if (roots.length && !isAppScriptDir && !roots.some((root) => within(root, dir))) {
-    throw new HttpError(403, `Folder is outside the allowed script roots (LR_WEB_SCRIPT_ROOTS): ${dir}`);
+    throw new HttpError(403, `Folder is outside the allowed script roots (LR_WEB_SCRIPT_ROOTS / VUGEN_PROJECTS in .env): ${dir}`);
   }
 }
 

@@ -1,9 +1,10 @@
 /**
- * src/components/libraryPicker.js — Picker 2-level: Channel → Script BP.
- * Muncul sebagai popover di bawah tombol Browse.
+ * src/components/libraryPicker.js — Picker 2-level: Channel → Script BP, per project.
+ * Muncul sebagai popover di bawah tombol Browse. Project diatur admin (lihat
+ * server/projects/store.js); pilihan terakhir diingat per browser, awalnya project default.
  */
 
-import { fetchLibraryChannels, fetchLibraryScripts } from "../api.js";
+import { fetchLibraryChannels, fetchLibraryScripts, fetchProjects } from "../api.js";
 import { escapeHtml } from "../../shared/html.js";
 
 /** @type {HTMLElement|null} */
@@ -14,6 +15,11 @@ let onPickCallback = null;
 let currentScripts = [];
 /** @type {string[]} */
 let currentChannels = [];
+/** @type {Array<{name:string,root:string}>} */
+let projects = [];
+const PROJECT_KEY = "lr-web:vugen-project";
+/** @type {string} */
+let currentProject = localStorage.getItem(PROJECT_KEY) ?? "";
 
 function close() {
   if (panel) panel.hidden = true;
@@ -42,8 +48,8 @@ function applyChannelFilter(query) {
     ? `<div class="px-4 py-3 text-[12px] text-dim">No channels match.</div>`
     : filtered.map((ch) => `
         <div class="lib-channel cursor-pointer px-4 py-2 font-mono text-[12px] text-fg-soft hover:bg-hover hover:text-fg"
-             data-channel="${ch}">
-          ${ch}
+             data-channel="${escapeHtml(ch)}">
+          ${escapeHtml(ch)}
         </div>
       `).join("");
 
@@ -62,8 +68,8 @@ function applyScriptFilter(query) {
     ? `<div class="px-4 py-3 text-[12px] text-dim">${emptyMsg}</div>`
     : filtered.map(({ name, path }) => `
         <div class="lib-item cursor-pointer px-4 py-2 font-mono text-[12px] text-fg-soft hover:bg-hover hover:text-fg"
-             data-path="${path.replace(/"/g, "&quot;")}">
-          ${name}
+             data-path="${escapeHtml(path)}">
+          ${escapeHtml(name)}
         </div>
       `).join("");
 
@@ -96,6 +102,7 @@ async function showScripts(channel) {
     headerHtml: `
       <div class="flex items-center gap-2 px-3 py-2">
         <button id="libBackBtn" class="shrink-0 text-[11px] text-muted hover:text-fg">← Channels</button>
+        <span class="truncate font-mono text-[12px] text-muted">${escapeHtml(currentProject)} /</span>
         <span class="truncate font-mono text-[12px] font-semibold text-accent">${escapeHtml(channel)}</span>
       </div>`,
     onSearch: applyScriptFilter,
@@ -105,7 +112,7 @@ async function showScripts(channel) {
 
   renderLoading();
   try {
-    const { scripts } = await fetchLibraryScripts(channel);
+    const { scripts } = await fetchLibraryScripts(channel, currentProject);
     currentScripts = scripts;
     applyScriptFilter(getSearchInput()?.value ?? "");
   } catch (err) {
@@ -113,18 +120,55 @@ async function showScripts(channel) {
   }
 }
 
+// Header daftar channel: pilihan project (bila lebih dari satu) dan folder root-nya.
+function projectHeaderHtml() {
+  const root = projects.find((p) => p.name === currentProject)?.root ?? "";
+  const label = "font-mono text-[10px] uppercase tracking-[0.08em] text-muted";
+  const picker = projects.length > 1
+    ? `<select id="libProject" aria-label="Project"
+         class="h-6 rounded-[3px] border border-line bg-page px-1.5 font-mono text-[12px] text-fg outline-none focus:border-accent">
+         ${projects.map((p) => `<option value="${escapeHtml(p.name)}" ${p.name === currentProject ? "selected" : ""}>${escapeHtml(p.name)}</option>`).join("")}
+       </select>`
+    : `<span class="font-mono text-[12px] font-semibold text-accent">${escapeHtml(currentProject)}</span>`;
+  return `
+    <div class="flex items-center gap-2 px-3 py-2">
+      <span class="${label}">Project</span>
+      ${picker}
+      <span class="min-w-0 flex-1 truncate text-right font-mono text-[11px] text-dim" title="${escapeHtml(root)}">${escapeHtml(root)}</span>
+    </div>`;
+}
+
 async function showChannels() {
+  try {
+    const config = await fetchProjects();
+    projects = config.projects;
+    if (!projects.some((p) => p.name === currentProject)) currentProject = config.defaultProject ?? "";
+  } catch (err) {
+    projects = [];
+    currentProject = "";
+    buildShell({ headerHtml: "", onSearch: applyChannelFilter });
+    renderError(err.message);
+    return;
+  }
+
   buildShell({
-    headerHtml: `
-      <div class="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-        Select Channel
-      </div>`,
+    headerHtml: currentProject ? projectHeaderHtml() : "",
     onSearch: applyChannelFilter,
   });
+  panel.querySelector("#libProject")?.addEventListener("change", (e) => {
+    currentProject = e.target.value;
+    localStorage.setItem(PROJECT_KEY, currentProject);
+    showChannels();
+  });
+
+  if (!currentProject) {
+    renderError("No VuGen project is configured yet. An admin can add one from the profile screen (Admin).");
+    return;
+  }
 
   renderLoading();
   try {
-    const { channels } = await fetchLibraryChannels();
+    const { channels } = await fetchLibraryChannels(currentProject);
     currentChannels = channels;
     applyChannelFilter(getSearchInput()?.value ?? "");
   } catch (err) {

@@ -13,7 +13,9 @@
 
 import { requestUrl, sendError, sendJson } from "../http-utils.js";
 import { getFile, putFile } from "./file.js";
-import { getLibraryChannels, getLibraryScripts } from "./library.js";
+import {
+  getLibraryChannels, getLibraryScripts, handleProjectsDelete, handleProjectsGet, handleProjectsPut,
+} from "./library.js";
 import { putParameter, postParameter, deleteParameterHandler } from "./parameter.js";
 import { getProject } from "./project.js";
 import { putRuntimeSettings } from "./runtimeSettings.js";
@@ -50,6 +52,9 @@ const routes = [
   { methods: ["POST"], path: "/profiles", handler: handleProfilesPost },
   { methods: ["DELETE"], path: "/profiles/:name", handler: handleProfilesDelete },
   { methods: ["GET"], path: "/project", handler: getProject },
+  { methods: ["GET"], path: "/projects", handler: handleProjectsGet },
+  { methods: ["PUT"], path: "/projects", handler: handleProjectsPut },
+  { methods: ["DELETE"], path: "/projects", handler: handleProjectsDelete },
   {
     methods: ["GET"],
     path: "/library",

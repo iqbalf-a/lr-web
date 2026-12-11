@@ -1,5 +1,5 @@
 // src/shell/profile.js — layar pilih profile bersama VuGen + Analysis (asal: lra-web src/profile.js).
-// Admin bisa mengelola profile dan cache result Analysis dari sini.
+// Admin bisa mengelola profile, project VuGen, dan cache result Analysis dari sini.
 // Author: Moh. Iqbal Firman Ardiansyah
 import { escapeHtml } from "../shared/html.js";
 const CARD = "border border-line rounded-[3px] bg-raised text-fg cursor-pointer";
@@ -13,6 +13,7 @@ async function api(path, init) {
 }
 
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const put = (path, body) => api(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const formatSize = (bytes) => (bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(2)} GB` : `${(bytes / 2 ** 20).toFixed(1)} MB`);
 
 const PAGE_SIZE = 10;
@@ -24,6 +25,7 @@ const selected = new Set();
 async function render(admin, done, prefetched) {
   const profiles = prefetched?.profiles ?? (await api("/api/profiles")).profiles;
   const caches = prefetched?.caches ?? (admin ? (await api("/api/admin/caches")).caches : []);
+  const projectConfig = prefetched?.projectConfig ?? (admin ? await api("/api/projects") : null);
   const totalBytes = caches.reduce((sum, c) => sum + c.bytes, 0);
   const pages = Math.max(1, Math.ceil(caches.length / PAGE_SIZE));
   cachePage = Math.min(cachePage, pages - 1);
@@ -41,7 +43,7 @@ async function render(admin, done, prefetched) {
       <div class="w-full max-w-120">
         <div class="mb-6 text-center">
           <div class="text-[22px] font-bold tracking-tight">LR Web</div>
-          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin - manage profiles" : "Select a profile"}</div>
+          <div class="mt-1 text-[11px] text-muted font-mono">${admin ? "Admin - profiles, VuGen projects, caches" : "Select a profile"}</div>
         </div>
         ${admin ? `
           <div class="mb-4 space-y-1.5">${profiles.map((p) => `
@@ -52,6 +54,30 @@ async function render(admin, done, prefetched) {
           <div class="flex gap-2">
             <input data-new placeholder="new profile name" spellcheck="false" class="${INPUT}">
             <button data-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Add</button>
+          </div>
+          <div class="mt-6 border-t border-line pt-4">
+            <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
+              <span>VuGen projects - ${projectConfig.projects.length}</span>
+              <span>${projectConfig.source === "file"
+                ? `<button data-proj-reset class="uppercase hover:text-danger cursor-pointer" title="Delete projects.json and use VUGEN_PROJECTS from .env">Reset to .env</button>`
+                : projectConfig.source === "env" ? "from .env" : ""}</span>
+            </div>
+            <div class="space-y-1.5">${projectConfig.projects.map((p) => `
+              <div class="flex items-center gap-3 ${CARD} px-3 py-1.5 cursor-default">
+                <input type="radio" name="proj-default" data-proj-default="${escapeHtml(p.name)}" ${p.name === projectConfig.defaultProject ? "checked" : ""}
+                  title="Default project for Browse" class="shrink-0 cursor-pointer">
+                <div class="min-w-0 flex-1 text-[11.5px] font-mono">
+                  <div>${escapeHtml(p.name)}${p.name === projectConfig.defaultProject ? ` <span class="text-[10px] text-accent">default</span>` : ""}</div>
+                  <div class="truncate text-muted" title="${escapeHtml(p.root)}">${escapeHtml(p.root)}</div>
+                </div>
+                <button data-proj-del="${escapeHtml(p.name)}" class="shrink-0 text-[11px] text-muted hover:text-danger cursor-pointer">Delete</button>
+              </div>`).join("") || `<p class="text-center text-[12px] text-muted">No projects yet. The VuGen Browse button needs at least one.</p>`}</div>
+            <div class="mt-2 flex gap-2">
+              <input data-proj-name placeholder="name, e.g. kopra" spellcheck="false" class="${INPUT} max-w-32">
+              <input data-proj-root placeholder="root folder, e.g. C:/document/script" spellcheck="false" class="${INPUT} font-mono">
+              <button data-proj-add class="h-8 px-3 ${CARD} text-[12px] font-medium">Add</button>
+            </div>
+            <p class="mt-1.5 text-[11px] text-dim">The root folder holds channel folders, each with script folders. The default project opens first in Browse.</p>
           </div>
           <div class="mt-6 border-t border-line pt-4">
             <div class="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-muted font-mono">
@@ -144,7 +170,7 @@ async function render(admin, done, prefetched) {
   syncSelection();
   overlay.querySelectorAll("[data-page]").forEach((btn) => btn.addEventListener("click", () => {
     cachePage += Number(btn.dataset.page);
-    render(true, done, { profiles, caches });
+    render(true, done, { profiles, caches, projectConfig });
   }));
   overlay.querySelectorAll("[data-open-cache]").forEach((btn) => btn.addEventListener("click", () => {
     overlay.hidden = true;
@@ -161,6 +187,36 @@ async function render(admin, done, prefetched) {
   })));
   on("[data-del-all]", "click", async () => {
     if (confirm(`Delete all ${caches.length} caches (${formatSize(totalBytes)})? Every user will have to upload or load their results again.`)) await deleteCaches(caches.map((c) => c.key));
+  });
+
+  // Project VuGen: setiap perubahan menyimpan seluruh daftar ke projects.json lewat PUT.
+  const saveProjects = async (projects, defaultProject) => {
+    await put("/api/projects", { projects, defaultProject });
+    await render(true, done);
+  };
+  const addProject = async () => {
+    const name = overlay.querySelector("[data-proj-name]").value.trim().toLowerCase();
+    const root = overlay.querySelector("[data-proj-root]").value.trim();
+    if (!name || !root) throw new Error("Fill in both the project name and its root folder.");
+    if (projectConfig.projects.some((p) => p.name === name)) throw new Error(`Project "${name}" already exists.`);
+    const first = !projectConfig.projects.length;
+    await saveProjects([...projectConfig.projects, { name, root }], first ? name : projectConfig.defaultProject);
+  };
+  on("[data-proj-add]", "click", addProject);
+  onEnter("[data-proj-root]", addProject);
+  overlay.querySelectorAll("[data-proj-default]").forEach((radio) => radio.addEventListener("change", guard(async () => {
+    await saveProjects(projectConfig.projects, radio.dataset.projDefault);
+  })));
+  overlay.querySelectorAll("[data-proj-del]").forEach((btn) => btn.addEventListener("click", guard(async () => {
+    const name = btn.dataset.projDel;
+    if (!confirm(`Remove project "${name}" from VuGen? Its folder on the server is not touched.`)) return;
+    const rest = projectConfig.projects.filter((p) => p.name !== name);
+    await saveProjects(rest, projectConfig.defaultProject === name ? rest[0]?.name : projectConfig.defaultProject);
+  })));
+  on("[data-proj-reset]", "click", async () => {
+    if (!confirm("Delete the saved project list (projects.json) and use VUGEN_PROJECTS from .env again?")) return;
+    await api("/api/projects", { method: "DELETE" });
+    await render(true, done);
   });
 
   const addProfile = async () => {

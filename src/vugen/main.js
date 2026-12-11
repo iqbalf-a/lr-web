@@ -17,6 +17,7 @@ import {
   resumeRun,
   getRun,
   getRunEvents,
+  fetchProjects,
 } from "./api.js";
 import { createEditor } from "./components/editor.js";
 import { renderFileTree } from "./components/fileTree.js";
@@ -365,6 +366,12 @@ async function revealStep(step) {
   if (!project || !project.files.some((file) => file.path === step.file)) return;
   await navigateTo(step.file, step.line);
 }
+
+// Placeholder kolom path mengikuti folder root project default yang diatur admin.
+fetchProjects().then(({ projects, defaultProject }) => {
+  const root = projects.find((p) => p.name === defaultProject)?.root;
+  if (root) els.scriptPath.placeholder = `${root.replace(/[\\/]+$/, "")}${root.includes("\\") ? "\\" : "/"}…`;
+}).catch(() => {});
 
 browseBtn?.addEventListener("click", () => {
   toggleLibraryPicker(browseBtn, (scriptPath) => {

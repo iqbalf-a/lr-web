@@ -221,13 +221,24 @@ export function removeProfile(name) {
   return requestJson(`/api/profiles/${encodeURIComponent(name)}`, { method: "DELETE" });
 }
 
-export function fetchLibraryChannels() {
-  return requestJson("/api/library");
+/** Daftar project VuGen yang diatur admin: `{ projects: [{name, root}], defaultProject, source }`. */
+export function fetchProjects() {
+  return requestJson("/api/projects");
 }
 
-/** @param {string} channel */
-export function fetchLibraryScripts(channel) {
-  return requestJson(`/api/library?channel=${encodeURIComponent(channel)}`);
+/** @param {string} [project] kosong = project default */
+export function fetchLibraryChannels(project) {
+  return requestJson(`/api/library${project ? `?project=${encodeURIComponent(project)}` : ""}`);
+}
+
+/**
+ * @param {string} channel
+ * @param {string} [project] kosong = project default
+ */
+export function fetchLibraryScripts(channel, project) {
+  const query = new URLSearchParams({ channel });
+  if (project) query.set("project", project);
+  return requestJson(`/api/library?${query}`);
 }
 
 /**

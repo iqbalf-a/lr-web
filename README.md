@@ -38,12 +38,17 @@ cache: aset ber-hash di `dist/assets/` di-cache browser permanen, `index.html` s
 
 ## Environment variable
 
+Isi di file `.env` di folder aplikasi (salin dari `.env.example`). `npm run dev` dan `node server.js`
+sama-sama membacanya; env yang diset di shell / service menimpa nilai di `.env`.
+
 | Variabel | Default | Keterangan |
 |---|---|---|
 | `HOST` | `127.0.0.1` | Alamat listen `server.js` dan dev server. Isi `0.0.0.0` agar bisa diakses dari komputer lain. |
 | `PORT` | `8787` | Port `server.js`. |
 | `LR_WEB_SCRIPT_ROOTS` | — (semua folder) | Folder skrip yang boleh dibuka/diedit VuGen, dipisah `;`, mis. `D:\Scripts;E:\Shared\VuGen`. **Isi di server.** |
-| `VUGEN_SCRIPT_LIBRARY` | — | Folder library skrip di server (tombol **Browse** di VuGen). Otomatis ikut diizinkan. |
+| `VUGEN_PROJECTS` | — | Project VuGen: `nama=folder root`, dipisah `;`, mis. `kopra=C:/document/script`. Muncul di tombol **Browse**; root-nya otomatis diizinkan. |
+| `VUGEN_DEFAULT_PROJECT` | project pertama | Project yang dibuka duluan di **Browse**, mis. `kopra`. |
+| `VUGEN_SCRIPT_LIBRARY` | — | Cara lama: satu folder library, jadi project bernama `default` bila `VUGEN_PROJECTS` kosong. |
 | `VUGEN_CACHE_DIR` | `.cache` | Lokasi cache build dan hasil run VuGen. |
 | `LR_MAX_UPLOAD_BYTES` | 8 GB | Batas ukuran ZIP upload Analysis. |
 | `LR_MAX_EXTRACT_BYTES` | 24 GB | Batas total hasil ekstrak ZIP. |
@@ -53,8 +58,21 @@ cache: aset ber-hash di `dist/assets/` di-cache browser permanen, `index.html` s
 | `LR_WEB_CACHE_MAX_GB` | `0` (tanpa batas) | Batas total ukuran cache result; yang paling lama tidak dipakai dihapus duluan. |
 | `LR_WEB_NO_AUTH` | — | `1` = lewati cek profile (hanya untuk development). |
 
-Semua folder data (`.cache/`, `.loadrunner-cache/`, `.loadrunner-uploads/`, `profiles.json`)
-relatif terhadap folder tempat server dijalankan, jadi jalankan dari folder aplikasi.
+Semua folder data (`.cache/`, `.loadrunner-cache/`, `.loadrunner-uploads/`, `profiles.json`,
+`projects.json`, `.env`) relatif terhadap folder tempat server dijalankan, jadi jalankan dari folder aplikasi.
+
+### Project VuGen (admin)
+
+Satu project = nama + folder root. Struktur folder root: `<root>/<channel>/<folder script>`, mis.
+`C:/document/script/KOPRA/BP_Transfer`. Tombol **Browse** di VuGen menampilkan pilihan project,
+channel, lalu script; project default dibuka duluan dan kolom path memakai root-nya sebagai contoh.
+
+- Awal: dari `.env` (`VUGEN_PROJECTS`, `VUGEN_DEFAULT_PROJECT`).
+- Admin (layar profile, ketik `admin`) bisa menambah/menghapus project dan memilih default di bagian
+  **VuGen projects**. Hasilnya disimpan di `projects.json` dan menggantikan daftar dari `.env`;
+  **Reset to .env** menghapus file itu.
+- Project dari admin harus berada di dalam `LR_WEB_SCRIPT_ROOTS` atau root `VUGEN_PROJECTS` (bila
+  diisi): admin hanya label, jadi tidak boleh memperluas folder yang diizinkan operator server.
 
 ## Deploy ke server Windows tanpa internet
 
@@ -70,14 +88,15 @@ DuckDB adalah native addon: `node_modules` harus untuk **Windows x64**.
    ```powershell
    npm ci --omit=dev --os=win32 --cpu=x64
    ```
-2. Salin ke server: `dist/`, `server/`, `server.js`, `package.json`, `profiles.json`, dan `node_modules/`
-   (production, win32-x64). Vite dan devDependencies tidak perlu.
+2. Salin ke server: `dist/`, `server/`, `server.js`, `package.json`, `profiles.json`, `.env.example`, dan
+   `node_modules/` (production, win32-x64). Vite dan devDependencies tidak perlu.
 3. Pasang Node.js 22.5+ di server dari installer `.msi` yang dibawa offline.
-4. Jalankan dari folder aplikasi:
+4. Salin `.env.example` jadi `.env`, sesuaikan (mis. `VUGEN_PROJECTS=kopra=C:/document/script`), lalu
+   jalankan dari folder aplikasi:
    ```powershell
-   $env:HOST = "0.0.0.0"; $env:LR_WEB_SCRIPT_ROOTS = "D:\Scripts"; node server.js
+   node server.js
    ```
-   Tanpa `LR_WEB_SCRIPT_ROOTS`, server menampilkan peringatan saat start.
+   Tanpa `LR_WEB_SCRIPT_ROOTS` / `VUGEN_PROJECTS`, server menampilkan peringatan saat start.
 5. Buka port 8787 di Windows Firewall. Agar hidup otomatis setelah restart, daftarkan lewat
    Task Scheduler (trigger *At startup*, *Start in* = folder aplikasi) atau NSSM.
 

@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       // DuckDB juga bikin watcher crash EBUSY di Windows.
       watch: {
         ignored: [
-          "**/.cache/**", "**/samples/**", "**/node_modules/**", "**/profiles.json",
+          "**/.cache/**", "**/samples/**", "**/node_modules/**", "**/profiles.json", "**/projects.json",
           "**/.loadrunner-cache/**", "**/.loadrunner-uploads/**",
         ],
       },

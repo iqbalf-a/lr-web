@@ -12,6 +12,7 @@
  * Author: Moh. Iqbal Firman Ardiansyah
  */
 
+import "./server/load-env.js";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
@@ -19,6 +20,7 @@ import { join, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apiRouter } from "./server/routes/index.js";
 import { killAllRuns } from "./server/runs/registry.js";
+import { allowedScriptRoots } from "./server/project/paths.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const DIST = join(__dirname, "dist");
@@ -114,8 +116,8 @@ const server = createServer(async (req, res) => {
 server.requestTimeout = 0;
 server.listen(PORT, HOST, () => {
   console.log(`LR Web berjalan di http://${HOST}:${PORT}`);
-  if (!process.env.LR_WEB_SCRIPT_ROOTS) {
-    console.warn("PERINGATAN: LR_WEB_SCRIPT_ROOTS belum diisi, semua folder di server bisa dibuka dan diedit dari VuGen.");
+  if (!allowedScriptRoots().length) {
+    console.warn("WARNING: LR_WEB_SCRIPT_ROOTS / VUGEN_PROJECTS is not set in .env, so VuGen can open and edit any folder on this server.");
   }
 });
 
