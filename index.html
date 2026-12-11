@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LR Web</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="antialiased">
+    <!-- Top bar bersama: pilih mode + profile -->
+    <header id="app-header">
+      <span class="app-title">LR Web</span>
+      <nav id="mode-tabs" aria-label="Mode">
+        <a href="#/vugen" data-mode="vugen">VuGen</a>
+        <a href="#/analysis" data-mode="analysis">Analysis</a>
+      </nav>
+      <div id="profile-widget" class="ml-auto"></div>
+    </header>
+
+    <!-- Container mode: diisi src/main.js saat mode pertama kali dibuka, lalu tetap hidup. -->
+    <div id="mode-vugen" class="mode-root" hidden></div>
+    <div id="mode-analysis" class="mode-root" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

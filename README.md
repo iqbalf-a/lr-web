@@ -1,0 +1,130 @@
+# LR Web
+
+Satu aplikasi untuk alur kerja LoadRunner: **tulis skrip → jalankan → analisis hasil**.
+Gabungan dari dua tool:
+
+- **VuGen** (asal: `vugen-web`) — editor + runner skrip VuGen: edit C, compile ke JS, run, hasil live via SSE.
+- **Analysis** (asal: `lra-web`) — dashboard raw result LoadRunner: upload ZIP, analitik DuckDB, Chart.js.
+
+Satu URL, satu login profile, satu proses Node.
+
+**Author:** Moh. Iqbal Firman Ardiansyah
+
+## Requirement
+
+- Node.js **22.5 atau lebih baru** (panel Errors memakai `node:sqlite` bawaan).
+- Tidak butuh internet saat berjalan: font dan Chart.js sudah ada di `public/`, DuckDB tidak memakai extension.
+
+## Menjalankan
+
+**Development** (Vite + hot reload):
+
+```powershell
+npm install
+npm run dev
+```
+
+**Production** (tanpa Vite, cukup Node.js):
+
+```powershell
+npm run build
+npm start
+```
+
+Keduanya di `http://127.0.0.1:8787`. Mode dipilih lewat tab di top bar:
+`#/vugen` dan `#/analysis/<halaman>` (bookmark lama lra-web seperti `#/tps` diarahkan otomatis).
+
+## Environment variable
+
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `HOST` | `127.0.0.1` | Alamat listen `server.js`. Isi `0.0.0.0` agar bisa diakses dari komputer lain. |
+| `PORT` | `8787` | Port `server.js`. |
+| `VUGEN_SCRIPT_LIBRARY` | — | Folder library skrip di server (tombol **Browse** di VuGen). |
+| `VUGEN_CACHE_DIR` | `.cache` | Lokasi cache build dan hasil run VuGen. |
+| `LR_MAX_UPLOAD_BYTES` | 8 GB | Batas ukuran ZIP upload Analysis. |
+| `LR_MAX_EXTRACT_BYTES` | 24 GB | Batas total hasil ekstrak ZIP. |
+| `LR_DUCKDB_MEMORY_LIMIT` | separuh RAM (1–8 GB) | `memory_limit` DuckDB, mis. `8GB`. |
+| `LR_DUCKDB_THREADS` | otomatis | Jumlah thread DuckDB, mis. `2` untuk mesin kecil. |
+| `LR_WEB_NO_AUTH` | — | `1` = lewati cek profile (hanya untuk development). |
+
+Semua folder data (`.cache/`, `.loadrunner-cache/`, `.loadrunner-uploads/`, `profiles.json`)
+relatif terhadap folder tempat server dijalankan, jadi jalankan dari folder aplikasi.
+
+## Deploy ke server Windows tanpa internet
+
+`npm install` tidak bisa dijalankan di server, jadi paket dirakit di mesin yang punya internet.
+DuckDB adalah native addon: `node_modules` harus untuk **Windows x64**.
+
+1. Di mesin dengan internet (folder repo ini):
+   ```powershell
+   npm ci
+   npm run build
+   ```
+   Lalu siapkan `node_modules` production untuk Windows di folder terpisah:
+   ```powershell
+   npm ci --omit=dev --os=win32 --cpu=x64
+   ```
+2. Salin ke server: `dist/`, `server/`, `server.js`, `package.json`, `profiles.json`, dan `node_modules/`
+   (production, win32-x64). Vite dan devDependencies tidak perlu.
+3. Pasang Node.js 22.5+ di server dari installer `.msi` yang dibawa offline.
+4. Jalankan dari folder aplikasi:
+   ```powershell
+   $env:HOST = "0.0.0.0"; node server.js
+   ```
+5. Buka port 8787 di Windows Firewall. Agar hidup otomatis setelah restart, daftarkan lewat
+   Task Scheduler (trigger *At startup*, *Start in* = folder aplikasi) atau NSSM.
+
+Catatan Windows:
+
+- Kalau antivirus mengunci file `.wal` DuckDB (error `EBUSY`), kecualikan folder `.loadrunner-cache`.
+- VuGen membuka skrip dari **path di disk server**. Untuk network share (`\\server\share`), akun yang
+  menjalankan service harus punya akses ke share itu.
+
+## Keamanan
+
+Profile hanya **label pemakai, bukan autentikasi**: tidak ada password, cookie bisa dipalsukan, dan
+siapa pun bisa masuk sebagai `admin`. Admin bisa membaca path mana pun di server (`/api/load`),
+menghapus cache, dan mengelola profile. Cukup untuk alat internal tim; tambahkan login sungguhan
+sebelum dibuka ke jaringan yang lebih luas.
+
+## Struktur
+
+```
+server.js                 server production (node:http): /api/* + file statis dist/
+vite.config.js            dev server + konfigurasi vitest
+server/
+  routes/index.js         route table tunggal semua /api (VuGen + Analysis)
+  routes/session.js       login profile, kelola profile, admin cache (cookie lr-web-profile)
+  routes/analysis.js      endpoint query dashboard (DuckDB di-import lazy)
+  routes/upload.js        upload ZIP, load path server (admin), progres
+  analysis/               modul server lra-web (cache DuckDB, loader, errors, unzip, ...)
+  compiler/ runtime/ runs/ project/ tools/ profiles/   modul server vugen-web
+src/
+  main.js                 shell: top bar, login profile, router mode (lazy-load)
+  shell/                  profile picker + state profile bersama
+  vugen/                  frontend VuGen (template.js = markup, main.js = aplikasi)
+  analysis/               frontend Analysis (template.js = markup, main.js = aplikasi)
+  style.css               entry Tailwind tunggal
+samples/                  contoh skrip VuGen
+```
+
+## Catatan penggabungan
+
+Mengikuti `MERGE-PLAN.md` (2026-12-09), dengan beberapa penyesuaian:
+
+- **Mode tetap hidup, tidak di-destroy.** Tiap mode dipasang sekali saat pertama dibuka lalu hanya
+  disembunyikan saat pindah mode. File yang terbuka di editor dan result yang sudah di-load tidak
+  hilang, dan `main.js` kedua aplikasi tidak perlu ditulis ulang jadi `mount()/unmount()`.
+  Akibatnya ID elemen harus unik lintas mode: `#status` milik Analysis menjadi `#lraStatus`.
+- **CSS dibatasi per mode lewat `body[data-mode]`**, bukan `.mode-vugen/.mode-analysis`, supaya
+  overlay yang ditempel ke `<body>` (dialog, toast, modal) tetap mendapat gaya yang benar.
+- **Profile picker bersama memakai versi lra-web** (punya kelola cache untuk admin).
+  `profilePicker.js` vugen-web dihapus.
+- `server/analysis/errors.js` meng-import `src/analysis/state.js` dan `src/analysis/state.js`
+  meng-import `server/analysis/group-utils.js` (modul murni yang dipakai server dan browser).
+- Font tetap di `public/fonts/` (bukan `public/vendor/`) supaya URL di CSS tidak berubah.
+
+Test: 4 test yang gagal (`transpile` golden ×2, `parseRuntimeSettings`, `R7 correlation regex`)
+sudah gagal di vugen-web sebelum digabung. `run.runtime-settings` dan `run.lifecycle` kadang
+timeout saat semua test berjalan paralel, tapi lulus bila dijalankan sendiri.

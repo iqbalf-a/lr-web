@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.cache/
+.loadrunner-cache/
+.loadrunner-uploads/
+*.log
+.DS_Store
+.env
+deploy-server.md
+.idea/
+.vscode/
+.claude/
+*.zip
