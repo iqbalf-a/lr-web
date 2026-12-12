@@ -298,7 +298,7 @@ document.querySelector("#changeProjectBtn")?.addEventListener("click", () => {
 });
 
 /** Cache nilai DOM terakhir agar subscriber tidak menulis ulang properti yang sama */
-const _prev = { status: "", statusDetail: /** @type {any} */ (null), health: "", runDisabled: false, stopDisabled: true, resumeDisabled: true, browseDisabled: false, running: false, projectPath: "" };
+const _prev = { runLabel: "", status: "", statusDetail: /** @type {any} */ (null), health: "", runDisabled: false, stopDisabled: true, resumeDisabled: true, browseDisabled: false, running: false, projectPath: "" };
 
 store.subscribe((state) => {
   if (_prev.status !== state.status || _prev.statusDetail !== state.statusDetail) {
@@ -338,9 +338,17 @@ store.subscribe((state) => {
     _prev.running = state.isRunning;
     editor.setRunning(state.isRunning);
     runSettings.setLocked(state.isRunning);
-    els.runBtn.innerHTML = state.isRunning
+  }
+  // Label tombol Run: Run / Running… / Paused (berhenti di breakpoint, lanjut dengan Resume atau F5)
+  const runLabel = !state.isRunning ? "run" : state.isPaused ? "paused" : "running";
+  if (_prev.runLabel !== runLabel) {
+    _prev.runLabel = runLabel;
+    els.runBtn.innerHTML = runLabel === "running"
       ? '<svg class="animate-spin" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-opacity=".3"/><path d="M12 2a10 10 0 0 1 10 10"/></svg> Running\u2026'
-      : '<svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M0 0.5L9 5L0 9.5V0.5Z"/></svg> Run';
+      : runLabel === "paused"
+        ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><rect x="1" y="0.5" width="3" height="9" rx="0.5"/><rect x="6" y="0.5" width="3" height="9" rx="0.5"/></svg> Paused'
+        : '<svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M0 0.5L9 5L0 9.5V0.5Z"/></svg> Run';
+    els.runBtn.title = runLabel === "paused" ? "Paused at a breakpoint. Resume (F5) or Stop (Shift+F5)" : "Run (F5)";
   }
   renderParamBar(state);
 
@@ -572,7 +580,14 @@ renderPanelTabs();
 createStepList(els.stepList, { onSelect: (step) => void revealStep(step) });
 createSnapshotPanel(els.snapshotPanel);
 createParameterPanel(els.parameterPanel);
-createLogPanel(els.logPanel);
+createLogPanel(els.logPanel, {
+  // Klik lokasi di log: buka file-nya dan lompat ke baris itu (file harus bagian dari script)
+  onOpenLocation: (file, line) => {
+    const project = store.get().project;
+    const match = project?.files.find((f) => f.path === file || f.path.toLowerCase() === file.toLowerCase());
+    if (match) void navigateTo(match.path, line);
+  },
+});
 createTransactionsPanel(els.transactionsPanel, {
   // Klik transaksi: step pertamanya yang gagal, atau step terakhirnya
   onSelect: (name) => {
@@ -738,16 +753,23 @@ function refreshCompletions() {
  */
 function openedStatus(project) {
   const files = `${project.files.length} file${project.files.length === 1 ? "" : "s"}`;
-  const order = project.runLogic.source === "config"
-    ? `run order from ${project.runLogic.configFile ?? "default.usp"}`
-    : "default run order (no run logic file)";
+  const fromConfig = project.runLogic.source === "config";
+  const order = fromConfig ? "run order from script" : "default run order";
   const count = project.warnings.length;
   const status = `Opened · ${files} · ${order}${count > 0 ? ` · ${count} warning${count === 1 ? "" : "s"}` : ""}`;
-  const text = [status, ...project.warnings.map((warning) => `⚠ ${warning}`)].join("\n");
+  const orderDetail = fromConfig
+    ? `Run order is read from ${project.runLogic.configFile ?? "default.usp"}.`
+    : "No run logic file found: actions run in the default order (vuser_init → Action → vuser_end).";
+  const text = [status, orderDetail, ...project.warnings.map((warning) => `⚠ ${warning}`)].join("\n");
   return { status, statusDetail: { status, text } };
 }
 
 async function openProjectPath(path) {
+  // Membuka script lain membuang semua tab: tanyakan dulu file yang belum disimpan
+  if (!(await confirmUnsaved(dirtyPaths(), "Discard changes"))) {
+    store.set({ status: "Open cancelled: unsaved changes were kept." });
+    return;
+  }
   store.set({ health: "checking", status: `Opening ${path}…` });
   showOpeningDialog(path);
 
@@ -1063,34 +1085,59 @@ function renderTabs() {
   els.tabBar.replaceChildren(tabsArea, actionsArea);
 }
 
-function confirmDialog(message) {
-  return new Promise((resolve) => {
-    const overlay = document.createElement("div");
-    overlay.className = "fixed inset-0 z-[300] flex items-center justify-center bg-black/50";
-    overlay.innerHTML = `
-      <div class="w-[340px] rounded-[6px] border border-line-strong bg-surface shadow-[0_16px_40px_rgba(0,0,0,.7)] px-5 py-4">
-        <p class="mb-4 text-[12px] text-fg-soft">${message}</p>
-        <div class="flex justify-end gap-2">
-          <button id="cfmCancel" class="h-7 rounded border border-line-strong px-3 text-[11px] text-muted hover:border-line-hover hover:text-fg-soft">Cancel</button>
-          <button id="cfmOk" class="h-7 rounded border border-accent bg-accent px-3 text-[11px] font-bold text-on-accent hover:bg-accent-hover">Close</button>
-        </div>
-      </div>`;
-    document.body.appendChild(overlay);
-    const cleanup = (val) => { overlay.remove(); resolve(val); };
-    overlay.querySelector("#cfmOk").addEventListener("click", () => cleanup(true));
-    overlay.querySelector("#cfmCancel").addEventListener("click", () => cleanup(false));
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) cleanup(false); });
-    overlay.querySelector("#cfmOk").focus();
+/** File terbuka yang punya perubahan belum disimpan */
+function dirtyPaths() {
+  return [...docs.entries()].filter(([, doc]) => doc.text !== doc.saved).map(([path]) => path);
+}
+
+/**
+ * Simpan beberapa file (konflik 409 ditangani persistDoc). false bila ada yang batal/gagal.
+ * @param {string[]} paths
+ */
+async function saveDocs(paths) {
+  for (const path of paths) {
+    const doc = docs.get(path);
+    if (!doc || doc.text === doc.saved) continue;
+    try {
+      if (!(await persistDoc(path, doc.text))) return false;
+    } catch (error) {
+      store.set({ health: "error", status: `Failed to save ${path}: ${messageOf(error)}` });
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Tanya user soal file yang belum disimpan: Save (simpan dulu), Discard (buang), atau Cancel.
+ * @param {string[]} paths file yang belum disimpan
+ * @param {string} discardLabel label tombol buang, mis. "Close without saving"
+ * @returns {Promise<boolean>} true bila boleh lanjut
+ */
+async function confirmUnsaved(paths, discardLabel) {
+  if (paths.length === 0) return true;
+  const names = paths.map((path) => path.split("/").pop());
+  const choice = await choose({
+    title: "Unsaved changes",
+    message: paths.length === 1
+      ? `"${names[0]}" has unsaved changes.`
+      : `${paths.length} files have unsaved changes: ${names.join(", ")}.`,
+    buttons: [
+      { label: "Cancel", value: "cancel" },
+      { label: discardLabel, value: "discard", variant: "danger" },
+      { label: paths.length === 1 ? "Save" : "Save all", value: "save", variant: "primary" },
+    ],
   });
+  if (choice === "discard") return true;
+  if (choice === "save") return saveDocs(paths);
+  return false;
 }
 
 /** Tutup tab. Konfirmasi bila ada perubahan yang belum disimpan. */
 async function closeDoc(path) {
   const doc = docs.get(path);
   if (!doc) return;
-  if (doc.text !== doc.saved) {
-    if (!await confirmDialog(`"${path.split("/").pop()}" has unsaved changes. Close without saving?`)) return;
-  }
+  if (doc.text !== doc.saved && !(await confirmUnsaved([path], "Close without saving"))) return;
   docs.delete(path);
   const remaining = [...docs.keys()];
   const next = remaining[remaining.length - 1] ?? null;
@@ -1104,9 +1151,8 @@ async function closeDoc(path) {
 }
 
 /** Tutup semua tab (konfirmasi jika ada yang belum disimpan). */
-function closeAllDocs() {
-  const unsaved = [...docs.entries()].filter(([, d]) => d.text !== d.saved).map(([p]) => p.split("/").pop());
-  if (unsaved.length > 0 && !confirm(`${unsaved.length} file(s) have unsaved changes:\n${unsaved.join(", ")}\n\nClose all without saving?`)) return;
+async function closeAllDocs() {
+  if (!(await confirmUnsaved(dirtyPaths(), "Close without saving"))) return;
   docs.clear();
   store.set({ activePath: null });
   editor.setDoc("");
@@ -1114,9 +1160,8 @@ function closeAllDocs() {
 }
 
 /** Tutup semua tab kecuali `keepPath`. */
-function closeAllButDoc(keepPath) {
-  const unsaved = [...docs.entries()].filter(([p, d]) => p !== keepPath && d.text !== d.saved).map(([p]) => p.split("/").pop());
-  if (unsaved.length > 0 && !confirm(`${unsaved.length} file(s) have unsaved changes:\n${unsaved.join(", ")}\n\nClose without saving?`)) return;
+async function closeAllButDoc(keepPath) {
+  if (!(await confirmUnsaved(dirtyPaths().filter((path) => path !== keepPath), "Close without saving"))) return;
   for (const path of [...docs.keys()]) {
     if (path !== keepPath) docs.delete(path);
   }
@@ -1137,18 +1182,13 @@ async function startRunFlow(options) {
   const { project, activePath } = store.get();
   if (!project) return;
 
-  // Save active doc first
-  if (activePath) {
-    const doc = docs.get(activePath);
-    if (doc && editor.getValue() !== doc.saved) {
-      try {
-        // Konflik yang dibatalkan / di-reload: jangan jalankan versi yang belum disimpan.
-        if (!(await persistDoc(activePath, editor.getValue()))) return;
-      } catch (error) {
-        store.set({ health: "error", status: `Save failed before run: ${messageOf(error)}` });
-        return;
-      }
-    }
+  // Simpan SEMUA file yang belum disimpan (bukan hanya tab aktif), seperti VuGen sebelum replay:
+  // run membaca file dari disk. Konflik yang dibatalkan / gagal simpan: run tidak dijalankan.
+  if (activePath) syncActiveDoc();
+  const unsaved = dirtyPaths();
+  if (unsaved.length > 0 && !(await saveDocs(unsaved))) {
+    store.set({ health: "error", status: "Run cancelled: not all changes could be saved." });
+    return;
   }
 
   try {

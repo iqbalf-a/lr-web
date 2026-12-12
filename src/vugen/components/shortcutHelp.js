@@ -14,7 +14,7 @@ export const SHORTCUT_GROUPS = [
     items: [
       ["F5", "Run the script (Resume when paused at a breakpoint)"],
       ["Shift+F5", "Stop the run"],
-      ["Click line number", "Toggle a breakpoint"],
+      ["Click left of line number", "Toggle a breakpoint (red dot)"],
     ],
   },
   {

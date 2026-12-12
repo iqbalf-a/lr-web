@@ -48,7 +48,11 @@ function formatTime(ts) {
 function rowHtml(entry) {
   const location = entry.file ? `${entry.file}:${entry.line ?? ""}` : "";
   const hidden = !visibleLevels[entry.level] ? " hidden" : "";
-  return `<div class="log-row grid grid-cols-[84px_minmax(0,1fr)] @[34rem]:grid-cols-[84px_104px_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-0.5 hover:bg-surface ${getLevelColor(entry.level)}${hidden}" data-level="${entry.level}"><span class="font-mono text-[11px] tabular-nums text-dim">${formatTime(entry.ts)}</span><span class="truncate font-mono text-[11px] text-muted" title="${escapeHtml(location)}">${escapeHtml(location)}</span><span class="col-span-2 @[34rem]:col-span-1 text-[12px] leading-snug [overflow-wrap:anywhere]"><span class="mr-1 inline-block w-3 text-center">${getLevelIcon(entry.level)}</span>${escapeHtml(entry.msg)}</span></div>`;
+  // Lokasi bisa diklik (atau baris di-double-click) untuk lompat ke baris itu di editor
+  const jump = entry.file && entry.line ? ` data-file="${escapeHtml(entry.file)}" data-line="${escapeHtml(String(entry.line))}"` : "";
+  const locationClass = jump ? "log-loc cursor-pointer text-info-muted hover:text-info hover:underline" : "text-muted";
+  const locationTitle = jump ? `Go to ${location}` : location;
+  return `<div class="log-row grid grid-cols-[84px_minmax(0,1fr)] @[34rem]:grid-cols-[84px_104px_minmax(0,1fr)] items-baseline gap-x-3 px-3 py-0.5 hover:bg-surface ${getLevelColor(entry.level)}${hidden}" data-level="${entry.level}"${jump}><span class="font-mono text-[11px] tabular-nums text-dim">${formatTime(entry.ts)}</span><span class="truncate font-mono text-[11px] ${locationClass}" title="${escapeHtml(locationTitle)}">${escapeHtml(location)}</span><span class="col-span-2 @[34rem]:col-span-1 text-[12px] leading-snug [overflow-wrap:anywhere]"><span class="mr-1 inline-block w-3 text-center">${getLevelIcon(entry.level)}</span>${escapeHtml(entry.msg)}</span></div>`;
 }
 
 function render() {
@@ -119,7 +123,11 @@ function makeFilterBtn(level, label) {
   return `<button data-filter="${level}" class="log-filter h-5 rounded border px-1.5 text-[10px] font-medium ${FILTER_CLASS[level]}" title="Toggle ${label}">${label}</button>`;
 }
 
-export function createLogPanel(container) {
+/**
+ * @param {HTMLElement} container
+ * @param {{ onOpenLocation?: (file: string, line: number) => void }} [options]
+ */
+export function createLogPanel(container, { onOpenLocation } = {}) {
   root = container;
   root.innerHTML = `
     <div class="flex h-full flex-col bg-surface">
@@ -142,6 +150,16 @@ export function createLogPanel(container) {
   `;
   contentEl = root.querySelector("#content");
   countEl = root.querySelector("#logCount");
+  const openFrom = (/** @type {Element|null} */ row) => {
+    if (row instanceof HTMLElement && row.dataset.file && row.dataset.line) onOpenLocation?.(row.dataset.file, Number(row.dataset.line));
+  };
+  contentEl.addEventListener("click", (event) => {
+    const loc = /** @type {HTMLElement} */ (event.target).closest(".log-loc");
+    if (loc) openFrom(loc.closest(".log-row"));
+  });
+  contentEl.addEventListener("dblclick", (event) => {
+    openFrom(/** @type {HTMLElement} */ (event.target).closest(".log-row"));
+  });
   root.querySelector("#autoScroll").addEventListener("change", (e) => {
     autoScroll = e.target.checked;
   });

@@ -7,10 +7,11 @@
 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { cpp } from "@codemirror/lang-cpp";
-import { bracketMatching, indentOnInput, syntaxTree } from "@codemirror/language";
+import { bracketMatching, ensureSyntaxTree, indentOnInput, syntaxTree } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { Compartment, EditorState, RangeSet, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { color as oneDarkPalette, oneDark, oneDarkHighlightStyle } from "@codemirror/theme-one-dark";
+import { highlightTree } from "@lezer/highlight";
 import {
   Decoration,
   EditorView,
@@ -26,6 +27,15 @@ import {
 } from "@codemirror/view";
 import { beautifyC } from "../utils/beautify.js";
 import { makeCompletionExtension } from "../utils/vugenComplete.js";
+import { classColorMap, colorOfClasses, colorRuns } from "../utils/minimap.js";
+
+// Warna dekorasi editor; dipakai juga oleh minimap supaya warnanya sama persis.
+const VUGEN_FN_COLOR_VAR = "--color-info";
+const VUGEN_FN_COLOR_FALLBACK = "#61afef";
+const USER_FN_COLOR = "#e5c07b";
+const PARAM_COLOR = "#7ee0a1";
+/** Panggilan fungsi yang diwarnai khusus: lr_xxx dan web_xxx (VuGen) dan nama berawalan huruf besar (fungsi user) */
+const FN_CALL_RE = /\b(lr_\w+|web_\w+|[A-Z]\w*)\s*(?=\()/g;
 
 // ── Pending-line highlight ────────────────────────────────────────────────────
 /** Set pending line (1-based) or null to clear */
@@ -81,8 +91,8 @@ const currentMatchMark = Decoration.mark({ class: "cm-smatch-cur" });
 
 // ── Function-call highlights ─────────────────────────────────────────────────
 const FN_HIGHLIGHT_THEME = EditorView.theme({
-  ".cm-fn-vugen, .cm-fn-vugen span": { color: "var(--color-info) !important" },
-  ".cm-fn-user, .cm-fn-user span":   { color: "#e5c07b !important" },
+  ".cm-fn-vugen, .cm-fn-vugen span": { color: `var(${VUGEN_FN_COLOR_VAR}) !important` },
+  ".cm-fn-user, .cm-fn-user span":   { color: `${USER_FN_COLOR} !important` },
 });
 
 const vugenFnMark = Decoration.mark({ class: "cm-fn-vugen" });
@@ -98,7 +108,7 @@ const fnCallHighlighter = [FN_HIGHLIGHT_THEME, ViewPlugin.fromClass(
       const builder = new RangeSetBuilder();
       const tree = syntaxTree(view.state);
       const text = view.state.doc.toString();
-      const re = /\b(lr_\w+|web_\w+|[A-Z]\w*)\s*(?=\()/g;
+      const re = new RegExp(FN_CALL_RE);
       let m;
       while ((m = re.exec(text)) !== null) {
         const start = m.index;
@@ -141,7 +151,7 @@ function makeParamHighlighter(paramNames) {
 
 const PARAM_THEME = EditorView.baseTheme({
   ".cm-param-ref": {
-    color: "#7ee0a1",
+    color: PARAM_COLOR,
     backgroundColor: "rgba(126,224,161,0.14)",
     borderRadius: "3px",
     boxShadow: "0 0 0 1px rgba(126,224,161,0.35)",
@@ -159,6 +169,7 @@ class BpMarker extends GutterMarker {
     const el = document.createElement("span");
     el.className = this.active ? "cm-bp-dot cm-bp-dot--on" : "cm-bp-dot cm-bp-dot--ghost";
     el.textContent = "●";
+    el.title = this.active ? "Remove breakpoint" : "Add breakpoint";
     return el;
   }
   eq(other) { return other instanceof BpMarker && other.active === this.active; }
@@ -194,7 +205,10 @@ const BP_THEME = EditorView.baseTheme({
     padding: "0",
     lineHeight: "1",
   },
-  ".cm-bp-gutter .cm-gutterElement:hover .cm-bp-dot--ghost": { opacity: "0.5" },
+  // Kolom breakpoint tidak terlihat sampai disorot: seluruh kolom memberi petunjuk samar,
+  // baris di bawah kursor lebih jelas.
+  ".cm-bp-gutter:hover .cm-bp-dot--ghost": { opacity: "0.18" },
+  ".cm-bp-gutter .cm-gutterElement:hover .cm-bp-dot--ghost": { opacity: "0.6" },
   ".cm-bp-dot": {
     fontSize: "13px",
     lineHeight: "1",
@@ -315,16 +329,11 @@ function _buildMinimap(containerEl, view) {
   const W  = 100; // logical px width
   const LH = 2;   // logical px per line
 
-  const C = {
-    bg:      '#0a0d12',
-    comment: '#3a5a40',
-    string:  '#7a5a28',
-    kw:      '#28567a',
-    vugen:   '#1a4f8a',
-    number:  '#5a4a28',
-    param:   '#306830',
-    default: '#3a404e',
-  };
+  const CHAR_W = 0.6; // logical px per kolom
+  // Warna sintaks diambil dari HighlightStyle One Dark yang sama dengan editor
+  const syntaxColors = classColorMap(oneDarkHighlightStyle.module?.getRules() ?? "");
+  /** @type {Set<string>} parameter yang dikenal (disorot hijau, seperti di editor) */
+  let knownParams = new Set();
 
   const wrap = document.createElement('div');
   wrap.style.cssText = `width:${W}px;flex-shrink:0;position:relative;overflow:hidden;border-left:1px solid var(--color-line);`;
@@ -342,21 +351,35 @@ function _buildMinimap(containerEl, view) {
   let canvasH = 0;
   let _queued = false;
 
-  function lineColor(text) {
-    const t = text.trimStart();
-    if (!t) return null;
-    if (t.startsWith('//') || t.startsWith('/*') || t.startsWith('*')) return C.comment;
-    if (/^#\s*(include|define|pragma|if|endif|else|elif|ifndef|ifdef)/.test(t)) return C.kw;
-    if (/\b(lr_|web_)\w+\s*\(/.test(t)) return C.vugen;
-    if (/\b(int|char|void|return|if|else|for|while|do|switch|case|break|continue|const|static|unsigned|long|short)\b/.test(t)) return C.kw;
-    if (/["']/.test(t)) return C.string;
-    if (/\{\w+\}/.test(t)) return C.param;
-    if (/\b\d/.test(t)) return C.number;
-    return C.default;
+  /** Warna per karakter seluruh dokumen, mengikuti urutan pewarnaan editor */
+  function charColors(state, text) {
+    const colors = new Array(text.length);
+    const tree = ensureSyntaxTree(state, state.doc.length, 50) ?? syntaxTree(state);
+    highlightTree(tree, oneDarkHighlightStyle, (from, to, classes) => {
+      const color = colorOfClasses(classes, syntaxColors);
+      if (color) colors.fill(color, from, to);
+    });
+
+    const css = getComputedStyle(view.dom);
+    const vugenColor = css.getPropertyValue(VUGEN_FN_COLOR_VAR).trim() || VUGEN_FN_COLOR_FALLBACK;
+    const re = new RegExp(FN_CALL_RE);
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const node = tree.resolveInner(m.index, 1);
+      if (node.type.name.toLowerCase().includes("comment") || node.type.name === "String") continue;
+      colors.fill(/^(lr_|web_)/.test(m[1]) ? vugenColor : USER_FN_COLOR, m.index, m.index + m[1].length);
+    }
+    if (knownParams.size > 0) {
+      for (const p of text.matchAll(/\{(\w+)\}/g)) {
+        if (knownParams.has(p[1])) colors.fill(PARAM_COLOR, p.index, p.index + p[0].length);
+      }
+    }
+    return colors;
   }
 
   function doPaint() {
-    const doc = view.state.doc;
+    const state = view.state;
+    const doc = state.doc;
     const lines = doc.lines;
     canvasH = lines * LH;
 
@@ -366,20 +389,26 @@ function _buildMinimap(containerEl, view) {
 
     const ctx = canvas.getContext('2d');
     ctx.scale(DPR, DPR);
-    ctx.fillStyle = C.bg;
+    // Latar sama dengan latar editor (bukan warna tetap)
+    const bg = getComputedStyle(view.dom).backgroundColor;
+    ctx.fillStyle = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#282c34';
+    wrap.style.background = ctx.fillStyle; // area di bawah baris terakhir ikut warna editor
     ctx.fillRect(0, 0, W, canvasH);
 
+    const text = doc.toString();
+    const colors = charColors(state, text);
+    const tabSize = state.tabSize;
+    const fallback = oneDarkPalette.ivory;
     for (let i = 1; i <= lines; i++) {
-      const text = doc.line(i).text;
-      const color = lineColor(text);
-      if (!color) continue;
-      const leading = text.length - text.trimStart().length;
-      const content = text.trim();
-      const x = Math.min(leading * 0.55, 20) + 2;
-      const w = Math.min(content.length * 0.55, W - x - 4);
-      if (w < 1) continue;
-      ctx.fillStyle = color;
-      ctx.fillRect(x, (i - 1) * LH, w, 1.5);
+      const line = doc.line(i);
+      if (!line.text.trim()) continue;
+      const y = (i - 1) * LH;
+      for (const run of colorRuns(line.text, colors.slice(line.from, line.to), fallback, tabSize)) {
+        const x = 2 + run.col * CHAR_W;
+        if (x >= W - 2) break;
+        ctx.fillStyle = run.color;
+        ctx.fillRect(x, y, Math.min(run.len * CHAR_W, W - 2 - x), 1.5);
+      }
     }
 
     doViewport();
@@ -438,6 +467,11 @@ function _buildMinimap(containerEl, view) {
     },
     updateViewport() {
       requestAnimationFrame(doViewport);
+    },
+    /** @param {string[]} names parameter yang disorot, sama dengan editor */
+    setParams(names) {
+      knownParams = new Set(names);
+      this.repaint();
     },
     destroy() {
       view.scrollDOM.removeEventListener('scroll', doViewport);
@@ -897,6 +931,7 @@ export function createEditor(root, { onChange, onBreakpointsChange } = {}) {
           paramHighlightCompartment.reconfigure(makeParamHighlighter(paramNames)),
         ],
       });
+      _minimap?.setParams(paramNames);
     },
 
     /**

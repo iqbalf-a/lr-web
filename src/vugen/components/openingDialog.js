@@ -59,7 +59,7 @@ function ensureOverlay() {
 
   overlay.innerHTML = `
     <div class="w-[420px] rounded-[6px] border border-line-strong bg-surface shadow-[0_20px_48px_rgba(0,0,0,0.7)] px-6 py-5">
-      <div class="mb-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Opening script</div>
+      <div id="openDlgTitle" class="mb-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Opening script</div>
       <div id="openDlgPath" class="mb-4 truncate font-mono text-[12px] text-fg"></div>
       <div class="mb-2 h-2 w-full overflow-hidden rounded-full bg-line">
         <div id="openDlgBar" class="h-full rounded-full bg-accent transition-[width] duration-75 ease-linear" style="width:0%"></div>
@@ -68,6 +68,11 @@ function ensureOverlay() {
         <span id="openDlgStage" class="font-mono text-[11px] text-muted">Starting…</span>
         <span id="openDlgPct" class="font-mono text-[11px] tabular-nums text-muted">0%</span>
       </div>
+      <div id="openDlgActions" hidden class="mt-4 flex items-center justify-between gap-3">
+        <span class="text-[11px] text-muted">Check the path, or pick a script with Browse.</span>
+        <button type="button" id="openDlgClose"
+          class="h-7 shrink-0 cursor-pointer rounded-[3px] border border-line-strong bg-raised px-3 text-[12px] font-medium text-fg-soft hover:border-line-hover hover:text-fg">Close</button>
+      </div>
     </div>
   `;
 
@@ -75,6 +80,18 @@ function ensureOverlay() {
   bar = overlay.querySelector("#openDlgBar");
   stageEl = overlay.querySelector("#openDlgStage");
   pctEl = overlay.querySelector("#openDlgPct");
+  overlay.querySelector("#openDlgClose")?.addEventListener("click", hideFailed);
+  overlay.addEventListener("click", (event) => { if (event.target === overlay && failed) hideFailed(); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && failed) hideFailed(); });
+}
+
+/** Dialog sedang menampilkan error (hanya bisa ditutup user, tidak hilang sendiri) */
+let failed = false;
+
+function hideFailed() {
+  failed = false;
+  if (overlay) overlay.hidden = true;
+  resetBarStyle();
 }
 
 /**
@@ -89,6 +106,8 @@ export function showOpeningDialog(scriptPath) {
 
   const pathEl = overlay.querySelector("#openDlgPath");
   if (pathEl) pathEl.textContent = scriptPath;
+  failed = false;
+  resetBarStyle();
 
   overlay.hidden = false;
   clearTimeout(tickTimer);
@@ -104,7 +123,7 @@ export function completeOpeningDialog() {
   }, 400);
 }
 
-/** Gagal — tampilkan error, tutup setelah klik atau 5 detik. */
+/** Gagal — tampilkan error sampai user menutupnya (Close, Esc, atau klik di luar). */
 export function failOpeningDialog(errorMessage) {
   clearTimeout(tickTimer);
   if (!overlay) return;
@@ -114,11 +133,19 @@ export function failOpeningDialog(errorMessage) {
   if (stageEl) stageEl.style.color = "var(--color-danger)";
   if (pctEl) pctEl.textContent = "";
 
-  tickTimer = setTimeout(() => { overlay.hidden = true; resetBarStyle(); }, 5000);
-  overlay.addEventListener("click", () => { clearTimeout(tickTimer); overlay.hidden = true; resetBarStyle(); }, { once: true });
+  failed = true;
+  const title = overlay.querySelector("#openDlgTitle");
+  if (title) title.textContent = "Could not open script";
+  const actions = /** @type {HTMLElement|null} */ (overlay.querySelector("#openDlgActions"));
+  if (actions) actions.hidden = false;
+  /** @type {HTMLElement|null} */ (overlay.querySelector("#openDlgClose"))?.focus();
 }
 
 function resetBarStyle() {
   if (bar) bar.style.background = "";
   if (stageEl) stageEl.style.color = "";
+  const title = overlay?.querySelector("#openDlgTitle");
+  if (title) title.textContent = "Opening script";
+  const actions = /** @type {HTMLElement|null} */ (overlay?.querySelector("#openDlgActions") ?? null);
+  if (actions) actions.hidden = true;
 }

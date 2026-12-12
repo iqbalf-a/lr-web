@@ -356,7 +356,7 @@ function updateBanner(state) {
       <span class="font-mono text-[12px] font-bold tracking-wide">${label}</span>
       <span class="ml-auto shrink-0 font-mono text-[11px] opacity-70">${durationSec}</span>
     </div>
-    <div class="font-mono text-[11px] opacity-80">${steps.length ? passFailLabel(okCount, steps.length) : "no requests"}</div>
+    <div class="font-mono text-[11px] opacity-80">${steps.length ? passFailLabel(okCount, steps.length) : "no requests"}${(run.options?.iterations ?? 1) > 1 ? ` <span class="opacity-70">(all ${run.options.iterations} iterations)</span>` : ""}</div>
     ${failure ? `<div class="mt-0.5 break-words font-mono text-[11px] [overflow-wrap:anywhere]">${escapeHtml(failure.text)}</div>` : ""}
   `;
 }
